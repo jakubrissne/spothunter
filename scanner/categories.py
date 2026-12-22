@@ -30,6 +30,18 @@ GROUPS = [
 
 C = lambda **kw: kw  # noqa: E731
 
+# Obiekt, który dziś działa (sklep, biuro, teatr w dawnym kinie…), nie jest „opuszczony” –
+# trafia wtedy do innej pasującej kategorii albo odpada.
+ACTIVE_USE = [
+    "shop", "office", "craft", "healthcare",
+    "amenity~^(arts_centre|theatre|cinema|school|kindergarten|childcare|university|college|hospital|clinic|doctors|dentist|"
+    "pharmacy|bank|restaurant|cafe|bar|pub|fast_food|community_centre|social_centre|library|place_of_worship|townhall|"
+    "police|fire_station|post_office|nightclub|events_venue|social_facility|nursing_home|marketplace|fuel|car_wash|"
+    "courthouse|prison|music_school|language_school|training|studio|conference_centre)$",
+    "tourism~^(hotel|motel|hostel|guest_house|museum|gallery|apartment|chalet|camp_site)$",
+    "leisure~^(sports_centre|fitness_centre|swimming_pool|water_park|ice_rink|escape_game|amusement_arcade|dance|sports_hall)$",
+]
+
 CATEGORIES = [
     # ---------------- URBEX ----------------
     C(id="abandoned_amenity", group="urbex", label="Opuszczone szpitale, szkoły, kina, hotele i obiekty sportowe",
@@ -38,26 +50,26 @@ CATEGORIES = [
              "disused:tourism~^(hotel|motel|hostel|camp_site|museum|attraction|theme_park|zoo)$",
              "abandoned:leisure~^(stadium|sports_centre|swimming_pool|water_park|ice_rink|theme_park|bandstand|amusement_arcade)$",
              "disused:leisure~^(stadium|sports_centre|swimming_pool|water_park|ice_rink|theme_park)$"],
-      gate=80, min_area=150, score=8, legal="private", risk=2, vibes=["urbex", "mrok", "pusto", "retro"]),
+      exclude=ACTIVE_USE, gate=80, min_area=150, score=8, legal="private", risk=2, vibes=["urbex", "mrok", "pusto", "retro"]),
     C(id="abandoned_industry", group="urbex", label="Opuszczone fabryki i zakłady",
       match=["abandoned:man_made=works", "disused:man_made=works", "man_made=works,disused=yes",
              "man_made=works,abandoned=yes", "abandoned:landuse=industrial", "disused:landuse=industrial",
              "abandoned:building~industrial|factory|warehouse", "building~industrial|factory|warehouse,abandoned=yes",
              "building~industrial|factory|warehouse,disused=yes", "landuse=brownfield,name"],
-      gate=200, score=8, legal="private", risk=2, vibes=["urbex", "industrial", "beton", "cegła", "mrok"]),
+      exclude=ACTIVE_USE, gate=200, score=8, legal="private", risk=2, vibes=["urbex", "industrial", "beton", "cegła", "mrok"]),
     C(id="abandoned_airfield", group="urbex", label="Opuszczone lotniska i hangary",
       match=["abandoned:aeroway~aerodrome|hangar|runway", "disused:aeroway~aerodrome|hangar|runway",
              "aeroway=hangar,disused=yes", "aeroway=hangar,abandoned=yes"],
-      score=7, legal="private", risk=1, vibes=["urbex", "przestrzeń", "beton", "pusto"]),
+      exclude=ACTIVE_USE, score=7, legal="private", risk=1, vibes=["urbex", "przestrzeń", "beton", "pusto"]),
     C(id="abandoned_rail", group="urbex", label="Opuszczone dworce i obiekty kolejowe",
       match=["abandoned:railway~station|halt|roundhouse", "disused:railway~station|halt|roundhouse",
              "building=train_station,disused=yes", "building=train_station,abandoned=yes",
              "railway=station,disused=yes", "abandoned:building=train_station", "disused:building=train_station"],
-      score=7, legal="private", risk=2, vibes=["urbex", "kolej", "retro", "mrok"]),
+      exclude=ACTIVE_USE, score=7, legal="private", risk=2, vibes=["urbex", "kolej", "retro", "mrok"]),
     C(id="abandoned_building", group="urbex", label="Opuszczone budynki",
       match=["abandoned=yes,building", "abandoned:building", "disused=yes,building",
              "building:condition=ruinous", "building=ruins,name", "ruins=yes,building,name"],
-      gate=120, score=7, legal="private", risk=2, vibes=["urbex", "ruina", "mrok", "pusto"]),
+      exclude=ACTIVE_USE, gate=120, score=7, legal="private", risk=2, vibes=["urbex", "ruina", "mrok", "pusto"]),
     C(id="ruins", group="urbex", label="Ruiny",
       match=["historic=ruins", "building=ruins"],
       gate=250, score=5, legal="private", risk=2, vibes=["ruina", "cegła", "klimat"]),

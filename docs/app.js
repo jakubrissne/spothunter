@@ -694,7 +694,7 @@ function detailHTML(r, d){
   <div class="sec"><h2>W pobliżu (do 3 km)</h2><p class="mute">Na jeden dzień zdjęciowy: inne spoty blisko tego miejsca.</p><ul class="cards" id="near"></ul></div>
 
   <div class="sec"><h2>Szczegóły i źródła</h2>
-    ${tagRows?`<dl class="kv">${tagRows}${d.area?`<dt>Obrys (ok.)</dt><dd>${d.area>=10000?fmt1(d.area/10000)+' ha':d.area.toLocaleString('pl-PL')+' m²'}</dd>`:''}</dl>`:''}
+    ${tagRows?`<dl class="kv">${tagRows}${d.parts>1?`<dt>Obiektów w zespole</dt><dd>${d.parts} (pinezka = ${c.id==='blocks'?'najwyższy blok':'największy obiekt'})</dd>`:''}${d.area?`<dt>Obrys (ok.)</dt><dd>${d.area>=10000?fmt1(d.area/10000)+' ha':d.area.toLocaleString('pl-PL')+' m²'}</dd>`:''}</dl>`:''}
     <div class="links" style="margin-top:10px">${L_.osm?`<a href="${L_.osm}" target="_blank" rel="noopener">OpenStreetMap</a>`:''}<a href="${L_.commons}" target="_blank" rel="noopener">Zdjęcia w okolicy (Commons)</a><a href="${L_.mapillary}" target="_blank" rel="noopener">Mapillary</a>${d.wd?`<a href="https://www.wikidata.org/wiki/${esc(d.wd)}" target="_blank" rel="noopener">Wikidata</a>`:''}${d.img_ext?`<a href="${esc(d.img_ext)}" target="_blank" rel="noopener">Zdjęcie (link z OSM)</a>`:''}</div>
     <p class="src">ID ${esc(r[R.ID])} · w bazie od ${esc(d.first||'–')} · ${r[R.LAT].toFixed(5)}, ${r[R.LON].toFixed(5)}</p>
   </div>

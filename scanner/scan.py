@@ -167,6 +167,18 @@ def merge(master, fetched, mark_gone):
     return {"new": new, "changed": changed, "gone": gone}
 
 
+def prune(master, days=120):
+    """Usuwa z bazy spoty zniknięte dawno temu (chyba że mają opinie ekipy albo pochodzą od ekipy)."""
+    cut = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    old = [sid for sid, m in master.items()
+           if m.get("gone") and m["gone"] < cut and not m.get("reviews") and m.get("src") == "osm"]
+    for sid in old:
+        del master[sid]
+    if old:
+        log(f"usunięto {len(old)} spotów zniknętych ponad {days} dni temu")
+    return len(old)
+
+
 # ---------------- wzbogacanie ----------------
 def days_since(d):
     try:
@@ -371,8 +383,18 @@ def main():
         fetched, pbf_ref = pbf.extract(path)
         fetched = {k: v for k, v in fetched.items() if point_in_geojson(v["lon"], v["lat"], pl)}
         log("duplikaty scalone:", osm.dedupe(fetched))
+        log("bloki i garaże zgrupowane:", osm.cluster(fetched))
         ref = refresh_reference(pbf_ref, full)
-        scan_stats = merge(master, fetched, mark_gone=full and len(fetched) > 0.8 * sum(1 for m in master.values() if not m.get("gone")))
+        # bezpiecznik na uszkodzony zrzut: porównanie z liczbą z poprzedniego pełnego skanu
+        # (nie z bazą – po zmianie reguł, np. grupowaniu bloków, liczba może jednorazowo spaść)
+        prev = state.get("last_fetched") or sum(1 for m in master.values() if not m.get("gone") and m.get("src") == "osm")
+        ok = len(fetched) > 0.6 * prev
+        if full and not ok:
+            log(f"UWAGA: tylko {len(fetched)} spotów wobec {prev} ostatnio – nie oznaczam zniknięć")
+        scan_stats = merge(master, fetched, mark_gone=full and ok)
+        if full and ok:
+            state["last_fetched"] = len(fetched)
+        scan_stats["pruned"] = prune(master)
         if not a.no_enrich:
             scan_stats["enrich"] = enrich(master, a.budget_min, a.geo_limit)
         save_master(master)

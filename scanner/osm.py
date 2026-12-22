@@ -159,6 +159,49 @@ def dedupe(spots, km=0.7):
     return removed
 
 
+# Kategorie, w których pojedynczy obiekt to za mało na spot: bloki tworzą blokowisko, garaże – zespół garaży.
+CLUSTER = {"blocks": 0.3, "garages": 0.15}
+
+
+def _levels(s):
+    v = num(s["tags"].get("building:levels"))
+    return v or 0
+
+
+def cluster(spots, cluster_km=None):
+    """Łączy sąsiednie obiekty z CLUSTER w jeden spot. Reprezentant = najwyższy/największy
+    (stabilne id i współrzędne prawdziwego budynku); reszta dolicza się do „parts”."""
+    from common import haversine
+    cluster_km = cluster_km or CLUSTER
+    removed = 0
+    for cat, km in cluster_km.items():
+        lst = sorted((s for s in spots.values() if s["cat"] == cat and not s["tags"].get("name")),
+                     key=lambda x: (-_levels(x), -x["area"], x["id"]))
+        cell = km / 111.0
+        grid = {}
+        for s in lst:
+            gx, gy = int(s["lat"] / cell), int(s["lon"] / (cell * 1.6))
+            host = None
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for k in grid.get((gx + dx, gy + dy), ()):
+                        if haversine(k["lat"], k["lon"], s["lat"], s["lon"]) < km:
+                            host = k
+                            break
+                    if host:
+                        break
+                if host:
+                    break
+            if host:
+                host["parts"] = host.get("parts", 1) + 1
+                host["area"] = host["area"] + s["area"]
+                del spots[s["id"]]
+                removed += 1
+            else:
+                grid.setdefault((gx, gy), []).append(s)
+    return removed
+
+
 def build_query(bbox, cats=None, timeout=300):
     s, w, n, e = bbox
     parts = []

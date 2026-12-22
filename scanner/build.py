@@ -229,9 +229,21 @@ def address_of(t):
     return ", ".join(x for x in [a, b] if x)
 
 
+def plural(n, one, few, many):
+    if n == 1:
+        return one
+    return few if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else many
+
+
 def nice_name(s):
     t = s["tags"]
-    return (t.get("name:pl") or t.get("name") or (s.get("wd") or {}).get("label") or "").strip()
+    nm = (t.get("name:pl") or t.get("name") or (s.get("wd") or {}).get("label") or "").strip()
+    n = s.get("parts", 1)
+    if not nm and n > 1 and s["cat"] == "blocks":
+        nm = f"Blokowisko ({n} {plural(n, 'blok', 'bloki', 'bloków')} 10+ pięter)"
+    elif not nm and n > 1 and s["cat"] == "garages":
+        nm = f"Garaże ({n} {plural(n, 'rząd', 'rzędy', 'rzędów')})"
+    return nm
 
 
 INTERESTING = ["historic", "ruins", "building", "building:levels", "height", "start_date", "architect",
@@ -305,6 +317,8 @@ def build(master, ref_raw, state):
             det["user"] = s["user"]
         if s.get("reviews"):
             det["reviews"] = s["reviews"][-30:]
+        if s.get("parts", 1) > 1:
+            det["parts"] = s["parts"]
         cells.setdefault(cell_key(round(s["lat"], 5), round(s["lon"], 5)), {})[s["id"]] = det
 
     rows.sort(key=lambda r: -r[4])
