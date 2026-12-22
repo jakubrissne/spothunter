@@ -25,7 +25,7 @@ GROUPS = [
     ("rail", "Kolej i pojazdy", "#9be15d"),
     ("heritage", "Zamki, pałace, dwory", "#e8c48a"),
     ("nature", "Natura", "#2fd39a"),
-    ("paid", "Płatne i do wynajęcia", "#ffe14d"),
+    ("paid", "Płatne i do wynajęcia", "#f2f2f2"),
 ]
 
 C = lambda **kw: kw  # noqa: E731

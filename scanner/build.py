@@ -303,6 +303,8 @@ def build(master, ref_raw, state):
         }
         if s.get("user"):
             det["user"] = s["user"]
+        if s.get("reviews"):
+            det["reviews"] = s["reviews"][-30:]
         cells.setdefault(cell_key(round(s["lat"], 5), round(s["lon"], 5)), {})[s["id"]] = det
 
     rows.sort(key=lambda r: -r[4])

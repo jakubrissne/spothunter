@@ -267,6 +267,9 @@ function bindUI(){
   $('#handle').onclick = () => { const p=$('#panel'); const st = p.classList.contains('peek')?'half':p.classList.contains('half')?'full':'peek'; setPanel(st); };
   $('#btnLocate').onclick = () => locate(false);
   $('#btnLayer').onclick = layerMenu;
+  $('#btnLegend').onclick = () => modal(`<h2>Legenda</h2><div class="legend">${S.meta.groups.map(g=>`<div><i style="background:${g.color}"></i>${esc(g.name)}</div>`).join('')}
+    <div><i style="background:#2d8cff"></i>Twoje własne spoty</div><div><i style="background:#888;box-shadow:0 0 0 3px #fff inset"></i>Biała obwódka = masz status (np. ulubione)</div></div>
+    <p class="mute">Liczba w kółku to liczba spotów w okolicy – kliknij, żeby przybliżyć. Kolor kółka to najczęstsza grupa.</p><div class="mbtns"><button class="btn" data-close>OK</button></div>`);
   $('#btnAdd').onclick = () => { S.addMode = !S.addMode; document.body.classList.toggle('addmode', S.addMode); $('#btnAdd').classList.toggle('acc', S.addMode); if(S.addMode){ toast('Kliknij na mapie miejsce nowego spotu'); if(innerWidth<900) setPanel('peek'); } };
   $('#modal').addEventListener('click', e => { if(e.target.id==='modal') closeModal(); });
   addEventListener('keydown', e => { if(e.key==='Escape'){ if(!$('#modal').hidden) closeModal(); else if(!$('#filters').hidden) toggleFilters(false); else if(S.cur) back(); } });
@@ -672,7 +675,9 @@ function detailHTML(r, d){
   </div>
 
   <div class="sec"><h2>Opinie ludzi</h2>
-    <p class="mute">Opinie i zdjęcia innych: w Google Maps i w social mediach. Ocena ekipy jest wyżej.</p>
+    ${(d.reviews||[]).length ? `<ul class="revs">${d.reviews.slice().reverse().map(v=>`<li><b>${v.r?'★'.repeat(v.r)+'☆'.repeat(5-v.r):''}</b> <span class="mute">${esc(v.by)} · ${esc(v.d)}</span>${v.t?`<p>${esc(v.t)}</p>`:''}</li>`).join('')}</ul>` : '<p class="mute">Brak wspólnych opinii ekipy. Dodaj pierwszą – zobaczą ją wszyscy.</p>'}
+    <div class="links" style="margin-bottom:10px"><a href="#" id="revAdd">Dodaj wspólną opinię (GitHub)</a></div>
+    <p class="mute">Opinie i zdjęcia innych: w Google Maps i w social mediach.</p>
     <div class="links"><a href="${L_.gname}" target="_blank" rel="noopener">Google Maps (opinie)</a><a href="${L_.gsearch}" target="_blank" rel="noopener">Google</a><a href="${L_.ig}" target="_blank" rel="noopener">Instagram</a><a href="${L_.tt}" target="_blank" rel="noopener">TikTok</a><a href="${L_.yt}" target="_blank" rel="noopener">YouTube</a><a href="${L_.fb}" target="_blank" rel="noopener">Facebook</a></div>
   </div>
 
@@ -725,6 +730,7 @@ function bindDetail(r, d){
   const sd = $('#sunDate'); const drawSun = () => renderSun(r, new Date(sd.value+'T12:00:00')); sd.onchange = drawSun; drawSun();
   loadWeather(r);
   $('#dParcel').onclick = () => loadParcel(r);
+  $('#revAdd').onclick = e => { e.preventDefault(); reviewDialog(r); };
   const near = S.filtered.filter(x => x!==r && Math.abs(x[R.LAT]-r[R.LAT])<0.03 && Math.abs(x[R.LON]-r[R.LON])<0.05)
     .map(x => [x, km(r[R.LAT],r[R.LON],x[R.LAT],x[R.LON])]).filter(([,d]) => d<=3)
     .sort((a,b) => (b[0][R.SC]-a[0][R.SC]) || a[1]-b[1]).slice(0,6);
@@ -738,6 +744,18 @@ function bindDetail(r, d){
   }
 }
 const REPO = 'jakubrissne/spothunter';
+function reviewDialog(r){
+  const mine = store.rate[r[R.ID]] || 0;
+  modal(`<h2>Wspólna opinia</h2><p class="mute">Opinia trafi do wszystkich przez GitHub (potrzebne darmowe konto). Pojawi się po najbliższym codziennym skanie.</p>
+    <label>Ocena (1–5)<select id="rvR">${[0,1,2,3,4,5].map(i=>`<option value="${i}" ${i===mine?'selected':''}>${i?('★'.repeat(i)):'bez oceny'}</option>`).join('')}</select></label>
+    <label>Opinia<textarea id="rvT" placeholder="Jak wejść, ochrona, światło, czy warto…">${esc(store.notes[r[R.ID]]||'')}</textarea></label>
+    <div class="mbtns"><button class="btn" data-close>Anuluj</button><button class="btn acc" data-go>Otwórz GitHub</button></div>`,
+    b => { if(!b.hasAttribute('data-go')) return;
+      const d = {id:r[R.ID], rating:+$('#rvR').value, text:$('#rvT').value.trim()};
+      const body = `Opinia o spocie: ${r[R.NAME]||r[R.ID]}\n\n\`\`\`json\n${JSON.stringify(d, null, 1)}\n\`\`\`\n`;
+      window.open(`https://github.com/${REPO}/issues/new?labels=opinia&title=${enc('Opinia: '+(r[R.NAME]||r[R.ID]))}&body=${enc(body)}`, '_blank', 'noopener');
+      closeModal(); });
+}
 function renderSun(r, date){
   const t = SunCalc.getTimes(date, r[R.LAT], r[R.LON]);
   const cells = [

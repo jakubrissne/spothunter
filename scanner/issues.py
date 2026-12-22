@@ -24,30 +24,75 @@ def gh(method, path, body=None):
         return json.loads(r.read() or b"null")
 
 
+FIX = "do-poprawy"
+
+
+def needs_fix(it):
+    return any(lb.get("name") == FIX for lb in it.get("labels", []))
+
+
+def reject(repo, it, msg):
+    """Komentarz + etykieta „do-poprawy” (raz – nie spamujemy przy kolejnych skanach)."""
+    gh("POST", f"/repos/{repo}/issues/{it['number']}/comments", {"body": msg + " Po poprawce usuń etykietę „do-poprawy”."})
+    gh("POST", f"/repos/{repo}/issues/{it['number']}/labels", {"labels": [FIX]})
+
+
+def parse_json(body):
+    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", body or "", re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def reviews(repo, master):
+    """Opinie ekipy: issues z etykietą „opinia” i blokiem {"id","rating","text"}."""
+    try:
+        issues = gh("GET", f"/repos/{repo}/issues?state=open&labels=opinia&per_page=50")
+    except Exception as ex:  # noqa: BLE001
+        log("opinie: nie udało się pobrać", ex)
+        return 0
+    n = 0
+    for it in issues or []:
+        if needs_fix(it):
+            continue
+        try:
+            d = parse_json(it.get("body"))
+            sid = str(d["id"])
+            assert sid in master
+            rating = max(0, min(5, int(d.get("rating") or 0)))
+            text = str(d.get("text") or "").strip()[:800]
+            assert rating or text
+        except Exception:  # noqa: BLE001
+            reject(repo, it, "Nie rozpoznałem opinii (potrzebny blok JSON z id spotu oraz oceną lub tekstem).")
+            continue
+        master[sid].setdefault("reviews", []).append(
+            {"by": it["user"]["login"], "r": rating, "t": text, "d": TODAY, "i": it["number"]})
+        gh("POST", f"/repos/{repo}/issues/{it['number']}/comments", {"body": "Dzięki! Opinia trafi do aplikacji po dzisiejszym skanie."})
+        gh("PATCH", f"/repos/{repo}/issues/{it['number']}", {"state": "closed"})
+        n += 1
+    return n
+
+
 def main():
     repo = os.environ.get("GITHUB_REPOSITORY")
     if not repo or not os.environ.get("GH_TOKEN"):
         log("issues: brak GH_TOKEN/GITHUB_REPOSITORY – pomijam")
         return
+    master = load_master()
+    nrev = reviews(repo, master)
     try:
         issues = gh("GET", f"/repos/{repo}/issues?state=open&labels=spot&per_page=50")
     except Exception as ex:  # noqa: BLE001
         log("issues: nie udało się pobrać", ex)
-        return
-    if not issues:
-        log("issues: brak nowych zgłoszeń")
-        return
-    master = load_master()
+        issues = []
     added = 0
     for it in issues:
-        m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", it.get("body") or "", re.S)
+        if needs_fix(it):
+            continue
         try:
-            d = json.loads(m.group(1)) if m else None
+            d = parse_json(it.get("body"))
             lat, lon = float(d["lat"]), float(d["lon"])
             assert 48.9 < lat < 55.1 and 13.9 < lon < 24.3
         except Exception:  # noqa: BLE001
-            gh("POST", f"/repos/{repo}/issues/{it['number']}/comments",
-               {"body": "Nie rozpoznałem danych spotu (brak poprawnego bloku JSON z lat/lon w Polsce). Popraw zgłoszenie i zostaw je otwarte."})
+            reject(repo, it, "Nie rozpoznałem danych spotu (brak poprawnego bloku JSON z lat/lon w Polsce).")
             continue
         sid = f"i{it['number']}"
         cat = d.get("cat") if d.get("cat") in CATS else "abandoned_building"
@@ -62,8 +107,9 @@ def main():
            {"body": f"Dodane do wspólnej bazy jako `{sid}`. Pojawi się na mapie po zakończeniu dzisiejszego skanu."})
         gh("PATCH", f"/repos/{repo}/issues/{it['number']}", {"state": "closed"})
         added += 1
-    save_master(master)
-    log(f"issues: dodano {added} spotów od ekipy")
+    if added or nrev:
+        save_master(master)
+    log(f"issues: dodano {added} spotów i {nrev} opinii od ekipy")
 
 
 if __name__ == "__main__":
