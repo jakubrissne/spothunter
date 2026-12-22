@@ -5,7 +5,7 @@
    "id": "abandoned_amenity",
    "label": "Opuszczone szpitale, szkoły, kina, hotele i obiekty sportowe",
    "legal": "private",
-   "n": 278,
+   "n": 281,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -20,7 +20,7 @@
    "id": "abandoned_industry",
    "label": "Opuszczone fabryki i zakłady",
    "legal": "private",
-   "n": 542,
+   "n": 544,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -51,7 +51,7 @@
    "id": "abandoned_rail",
    "label": "Opuszczone dworce i obiekty kolejowe",
    "legal": "private",
-   "n": 1449,
+   "n": 3143,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -66,7 +66,7 @@
    "id": "abandoned_building",
    "label": "Opuszczone budynki",
    "legal": "private",
-   "n": 3999,
+   "n": 4007,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -81,7 +81,7 @@
    "id": "ruins",
    "label": "Ruiny",
    "legal": "private",
-   "n": 5360,
+   "n": 5432,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -360,7 +360,7 @@
    "id": "viewpoint",
    "label": "Punkty widokowe",
    "legal": "public",
-   "n": 4531,
+   "n": 4532,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -374,7 +374,7 @@
    "id": "mural",
    "label": "Murale, graffiti i street art",
    "legal": "public",
-   "n": 3973,
+   "n": 3975,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -419,7 +419,7 @@
    "id": "bridge",
    "label": "Mosty i wiadukty",
    "legal": "public",
-   "n": 2246,
+   "n": 2251,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -434,7 +434,7 @@
    "id": "garages",
    "label": "Garaże, blaszaki i zaplecza",
    "legal": "private",
-   "n": 5261,
+   "n": 5263,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -465,7 +465,7 @@
    "id": "vehicles",
    "label": "Pojazdy, samoloty, czołgi i wraki",
    "legal": "public",
-   "n": 1244,
+   "n": 1245,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -479,7 +479,7 @@
    "id": "rail_heritage",
    "label": "Zabytkowe dworce, lokomotywownie i skanseny",
    "legal": "heritage",
-   "n": 191,
+   "n": 192,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -493,7 +493,7 @@
    "id": "castle",
    "label": "Zamki i ruiny zamków",
    "legal": "heritage",
-   "n": 497,
+   "n": 517,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -537,7 +537,7 @@
    "id": "cave",
    "label": "Jaskinie",
    "legal": "public",
-   "n": 1219,
+   "n": 1218,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -566,7 +566,7 @@
    "id": "rocks",
    "label": "Skały, klify i wąwozy",
    "legal": "public",
-   "n": 1605,
+   "n": 1606,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -621,7 +621,7 @@
    "id": "nightclub",
    "label": "Kluby i miejsca nocne",
    "legal": "business",
-   "n": 633,
+   "n": 634,
    "paid": true,
    "risk": 0,
    "vibes": [
@@ -679,7 +679,7 @@
    "id": "leisure_paid",
    "label": "Kręgielnie, salony gier, bilard",
    "legal": "business",
-   "n": 520,
+   "n": 519,
    "paid": true,
    "risk": 0,
    "vibes": [
@@ -719,7 +719,7 @@
    ]
   }
  ],
- "gen": "2026-12-22T14:48+00:00",
+ "gen": "2026-12-22T21:21+00:00",
  "groups": [
   {
    "color": "#ff4d2e",
@@ -788,10 +788,17 @@
    "photos": 0,
    "t": "2026-12-22T14:47+00:00",
    "total": 62131
+  },
+  {
+   "gone": 10,
+   "new": 1800,
+   "photos": 0,
+   "t": "2026-12-22T21:21+00:00",
+   "total": 63942
   }
  ],
  "initial": "2026-12-22",
- "last_scan": "2026-12-22T14:47+00:00",
+ "last_scan": "2026-12-22T21:21+00:00",
  "legal": {
   "business": {
    "d": "Działający obiekt – skontaktuj się z właścicielem, zapytaj o wynajem i cenę za godzinę/dzień.",
@@ -829,7 +836,7 @@
   "2": "Podwyższone ryzyko",
   "3": "Niebezpieczne"
  },
- "total": 62131,
+ "total": 63942,
  "voiv": [
   "dolnośląskie",
   "kujawsko-pomorskie",
