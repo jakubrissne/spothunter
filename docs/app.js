@@ -469,6 +469,16 @@ function renderInfo(){
     <div class="stats"><div><b>${photos.toLocaleString('pl-PL')}</b><br><span>ze zdjęciami</span></div><div><b>${m.new7}</b><br><span>nowych w 7 dni</span></div><div><b>${S.cats.length}</b><br><span>kategorii</span></div></div>
     <div class="bars">${gcount.map(([g,n])=>`<div class="b"><span>${esc(g.name)}</span><span><i style="width:${(n/max*100).toFixed(1)}%;background:${g.color}"></i></span><span>${n.toLocaleString('pl-PL')}</span></div>`).join('')}</div>
 
+    <h3>Na telefon</h3>
+    <p><b>iPhone (Safari):</b> Udostępnij → „Do ekranu początkowego”. <b>Android (Chrome):</b> menu ⋮ → „Zainstaluj aplikację”. Odwiedzone spoty działają też offline.</p>
+    <h3>Szybki start</h3>
+    <ul>
+      <li>Przesuń mapę albo wpisz miasto w wyszukiwarkę. Lista po lewej (na telefonie na dole) pokazuje najlepsze spoty w widoku.</li>
+      <li><b>Filtry:</b> wybierz kategorie, klimat (beton, PRL, noc…), koszt, ryzyko, województwo albo promień od siebie.</li>
+      <li>W karcie spotu masz nawigację, Street View, zdjęcia i satelitę, legalność, bezpieczeństwo, drona, złotą godzinę, pogodę, działkę i właściciela, kontakt, opinie i spoty w pobliżu.</li>
+      <li>Ustaw status (Do sprawdzenia, Byłem, Nagrane…), oceń i dopisz notatkę. Zbieraj spoty w <b>Plany</b> i wysyłaj ekipie link.</li>
+      <li>Nie ma spotu na mapie? <b>+ Dodaj spot</b>, kliknij miejsce, a potem możesz go zgłosić do wspólnej bazy.</li>
+    </ul>
     <h3>Jak to działa</h3>
     <p>Codziennie automat pobiera świeży zrzut OpenStreetMap całej Polski i wyłapuje miejsca pasujące do 45 typów: opuszczone fabryki, szpitale i dworce, bunkry, forty, wieże ciśnień, chłodnie kominowe, brutalizm i PRL, parkingi wielopoziomowe, wieżowce, murale, skateparki, tunele, zalane kamieniołomy, wydmy, jaskinie, kluby, studia, sale eventowe, tory kartingowe i więcej. Potem dociąga zdjęcia z Wikimedia Commons, opisy z Wikipedii i dane z Wikidata, liczy ocenę „klipowości”, ryzyko, status prawny i strefy dronowe.</p>
     <p class="mute">Ocena klipowości (1–10) to wynik reguł: typ miejsca, rozmiar, zdjęcia, wpis w Wikipedii, zabytek, nazwa. To podpowiedź, nie wyrocznia. Najlepiej sprawdzić miejsce na zdjęciach i w Street View.</p>
