@@ -366,7 +366,9 @@ function bindUI(){
   $('#btnLegend').onclick = () => modal(`<h2>Legenda</h2><div class="legend">${S.meta.groups.map(g=>`<div><i style="background:${g.color}"></i>${esc(g.name)}</div>`).join('')}
     <div><i style="background:#2d8cff"></i>Twoje własne spoty</div><div><i style="background:#888;box-shadow:0 0 0 3px #fff inset"></i>Biała obwódka = masz status (np. ulubione)</div></div>
     <p class="mute">Liczba w kółku to liczba spotów w okolicy – kliknij, żeby przybliżyć. Kolor kółka to najczęstsza grupa.</p><div class="mbtns"><button class="btn" data-close>OK</button></div>`);
-  $('#btnAdd').onclick = () => { S.addMode = !S.addMode; document.body.classList.toggle('addmode', S.addMode); $('#btnAdd').classList.toggle('acc', S.addMode); if(S.addMode){ toast('Kliknij na mapie miejsce nowego spotu'); if(innerWidth<900) setPanel('peek'); } };
+  $('#btnAdd').onclick = () => { S.addMode = !S.addMode; document.body.classList.toggle('addmode', S.addMode); $('#btnAdd').classList.toggle('acc', S.addMode); $('#addbar').hidden = !S.addMode; if(S.addMode){ toast('Kliknij na mapie miejsce nowego spotu'); if(innerWidth<900) setPanel('peek'); } };
+  $('#addbar').onsubmit = e => { e.preventDefault(); addFromText($('#addLL').value); };
+  $('#addLL').onpaste = () => setTimeout(()=>{ if(parseLL($('#addLL').value)) addFromText($('#addLL').value); }, 0);
   $('#modal').addEventListener('click', e => { if(e.target.id==='modal') closeModal(); });
   addEventListener('keydown', e => { if(e.key==='Escape'){ if(!$('#modal').hidden) closeModal(); else if(!$('#filters').hidden) toggleFilters(false); else if(S.cur) back(); } });
   addEventListener('hashchange', route);
@@ -672,7 +674,7 @@ function renderInfo(){
       <li>Nie ma spotu na mapie? <b>+ Dodaj spot</b>, kliknij miejsce, a potem możesz go zgłosić do wspólnej bazy.</li>
     </ul>
     <h3>Jak to działa</h3>
-    <p>Codziennie automat pobiera świeży zrzut OpenStreetMap całej Polski i wyłapuje miejsca pasujące do 49 typów: opuszczone fabryki, szpitale i dworce, bunkry, forty, wieże ciśnień, chłodnie kominowe, brutalizm i PRL, parkingi wielopoziomowe, wieżowce, murale, skateparki, tunele, zalane kamieniołomy, wydmy, jaskinie, kluby, studia, sale eventowe, tory kartingowe i więcej. Do tego z Wikidaty dochodzą nieczynne stacje kolejowe, ruiny i opuszczone obiekty, których nie ma w OpenStreetMap. Potem dociąga zdjęcia z Wikimedia Commons, opisy z Wikipedii i dane z Wikidata, liczy ocenę „klipowości”, ryzyko, status prawny i strefy dronowe.</p>
+    <p>Codziennie automat pobiera świeży zrzut OpenStreetMap całej Polski i wyłapuje miejsca pasujące do 52 typów: opuszczone fabryki, szpitale, dworce, kościoły, pałace i jednostki wojskowe, bunkry, forty, wieże ciśnień, chłodnie kominowe, brutalizm i PRL, parkingi wielopoziomowe, wieżowce, murale, skateparki, tunele, zalane kamieniołomy, wydmy, jaskinie, kluby, studia, sale eventowe, tory kartingowe i więcej. Do tego z Wikidaty dochodzą nieczynne stacje kolejowe, ruiny i opuszczone obiekty, których nie ma w OpenStreetMap, a z Wikimedia Commons (otwarta biblioteka zdjęć) – opuszczone miejsca i ruiny sfotografowane przez ludzi, od razu ze zdjęciami. Potem dociąga zdjęcia z Wikimedia Commons, opisy z Wikipedii i dane z Wikidata, liczy ocenę „klipowości”, ryzyko, status prawny i strefy dronowe.</p>
     <p class="mute">Ocena klipowości (1–10) to wynik reguł: typ miejsca, rozmiar, zdjęcia, wpis w Wikipedii, zabytek, nazwa. To podpowiedź, nie wyrocznia. Najlepiej sprawdzić miejsce na zdjęciach i w Street View.</p>
 
     <h3>Ekipa: eksport i import</h3>
@@ -680,9 +682,9 @@ function renderInfo(){
     <div class="links"><a href="#" id="exp">Eksportuj (kopiuj)</a><a href="#" id="expf">Pobierz plik</a><a href="#" id="imp">Importuj</a></div>
 
     <h3>Portale urbexowe</h3>
-    <p>Tych baz nie kopiujemy do aplikacji: zdjęcia, opisy i zbiory lokacji należą do autorów i portali (prawo autorskie, ochrona baz danych, regulaminy). W karcie każdego opuszczonego spotu są przyciski, które od razu szukają go na tych portalach.</p>
+    <p>Tych baz nie kopiujemy do aplikacji: zdjęcia, opisy i zbiory lokacji należą do autorów i portali (prawo autorskie, ochrona baz danych, regulaminy). W karcie każdego opuszczonego spotu są przyciski, które od razu szukają go na tych portalach. Zamiast tego aplikacja bierze opuszczone miejsca z Wikimedia Commons – tam fotografowie sami udostępniają zdjęcia na wolnych licencjach.</p>
     <ul class="plist">${PORTALS.map(([n,u,t])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> <span class="mute">${esc(t)}</span></li>`).join('')}</ul>
-    <p>Masz własną mapę miejscówek (Google My Maps, mapa od ekipy, plik z GPS)? Wczytaj ją, a punkty staną się Twoimi spotami.</p>
+    <p>Pojedyncze miejsce, które znalazłeś na portalu albo w sieci, dodasz przez „+ Dodaj spot”: kliknij na mapie albo wklej link z Google Maps lub współrzędne. Masz własną mapę miejscówek (Google My Maps, mapa od ekipy, plik z GPS)? Wczytaj ją, a punkty staną się Twoimi spotami.</p>
     <div class="links"><a href="#" id="impGeo">Wczytaj mapę: KML, KMZ, GPX, GeoJSON, CSV</a></div>
 
     <h3>Prawo i zgody – w skrócie</h3>
@@ -697,7 +699,7 @@ function renderInfo(){
     <h3>Bezpieczeństwo na urbexie</h3>
     <ul><li>Nigdy sam, zawsze ktoś wie, gdzie jesteś.</li><li>Czołówka, rękawice, mocne buty, apteczka, naładowany telefon.</li><li>Nie wchodzisz na stropy i schody, których nie widzisz. Unikaj piwnic z wodą.</li><li>Azbest (płyty eternitu, izolacje): nie kruszysz, nie wdychasz pyłu.</li><li>Ochrona albo właściciel każe wyjść? Wychodzisz.</li></ul>
     <h3>Źródła i licencje</h3>
-    <p class="src">Dane miejsc: © współtwórcy OpenStreetMap (ODbL), zrzut przez Geofabrik, oraz Wikidata (CC0). Zdjęcia: Wikimedia Commons (autor i licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Pogoda: Open-Meteo. Działki: GUGiK ULDK. Adresy: Nominatim. Podkłady: CARTO, OSM, Esri, OpenTopoMap. Opinii z Google nie kopiujemy (zakazuje tego regulamin Google), ale każdy spot ma do nich bezpośredni link.</p>
+    <p class="src">Dane miejsc: © współtwórcy OpenStreetMap (ODbL), zrzut przez Geofabrik, oraz Wikidata (CC0). Opuszczone miejsca i zdjęcia: Wikimedia Commons (autor i licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Pogoda: Open-Meteo. Działki: GUGiK ULDK. Adresy: Nominatim. Podkłady: CARTO, OSM, Esri, OpenTopoMap. Opinii z Google nie kopiujemy (zakazuje tego regulamin Google), ale każdy spot ma do nich bezpośredni link.</p>
     <p class="src">Dane z mapy mogą być nieaktualne: budynek mógł zostać wyburzony albo zabezpieczony. Status prawny i ryzyko są orientacyjne.</p>
   </div>`;
   $('#exp').onclick = e => { e.preventDefault(); copy(exportData(), 'Dane skopiowane – wyślij je ekipie'); };
@@ -892,7 +894,8 @@ const PORTALS = [
   ['polska-org.pl', 'https://polska-org.pl/', 'Archiwalne zdjęcia, mocne na Dolnym Śląsku.'],
 ];
 const PORTAL_SITES = '(site:urbexy.pl OR site:opuszczone.com OR site:opuszczone-miejsca.pl OR site:eksploratorzy.com.pl OR site:polska-org.pl OR site:fotopolska.eu)';
-const SRC_NAME = {osm:'OpenStreetMap', wd:'Wikidata', user:'zgłoszenie ekipy', own:'Twój spot'};
+const SRC_NAME = {osm:'OpenStreetMap', wd:'Wikidata', cm:'Wikimedia Commons', user:'zgłoszenie ekipy', own:'Twój spot'};
+const commonsCat = t => 'https://commons.wikimedia.org/wiki/Category:'+enc(t.replace(/ /g,'_'));
 const townOf = r => (r[R.PLACE]||'').replace(/^k\. /,'').split(',')[0].trim();
 function linkSet(r, d){
   const lat=r[R.LAT], lon=r[R.LON], ll=lat+','+lon;
@@ -1033,7 +1036,7 @@ function detailHTML(r, d){
 
   <div class="sec"><h2>Szczegóły i źródła</h2>
     ${tagRows?`<dl class="kv">${tagRows}${d.parts>1?`<dt>Obiektów w zespole</dt><dd>${d.parts} (pinezka = ${c.id==='blocks'?'najwyższy blok':'największy obiekt'})</dd>`:''}${d.area?`<dt>Obrys (ok.)</dt><dd>${d.area>=10000?fmt1(d.area/10000)+' ha':d.area.toLocaleString('pl-PL')+' m²'}</dd>`:''}</dl>`:''}
-    <div class="links" style="margin-top:10px">${L_.osm?`<a href="${L_.osm}" target="_blank" rel="noopener">OpenStreetMap</a>`:''}<a href="${L_.commons}" target="_blank" rel="noopener">Zdjęcia w okolicy (Commons)</a><a href="${L_.mapillary}" target="_blank" rel="noopener">Mapillary</a>${d.wd?`<a href="https://www.wikidata.org/wiki/${esc(d.wd)}" target="_blank" rel="noopener">Wikidata</a>`:''}${d.img_ext?`<a href="${esc(d.img_ext)}" target="_blank" rel="noopener">Zdjęcie (link z OSM)</a>`:''}</div>
+    <div class="links" style="margin-top:10px">${L_.osm?`<a href="${L_.osm}" target="_blank" rel="noopener">OpenStreetMap</a>`:''}${d.cmc?`<a href="${esc(commonsCat(d.cmc))}" target="_blank" rel="noopener">Galeria miejsca (Commons)</a>`:''}<a href="${L_.commons}" target="_blank" rel="noopener">Zdjęcia w okolicy (Commons)</a><a href="${L_.mapillary}" target="_blank" rel="noopener">Mapillary</a>${d.wd?`<a href="https://www.wikidata.org/wiki/${esc(d.wd)}" target="_blank" rel="noopener">Wikidata</a>`:''}${d.img_ext?`<a href="${esc(d.img_ext)}" target="_blank" rel="noopener">Zdjęcie (link z OSM)</a>`:''}</div>
     <p class="src">ID ${esc(r[R.ID])} · źródło: ${SRC_NAME[d.own?'own':d.src||'osm']||'OpenStreetMap'} · w bazie od ${esc(d.first||'–')} · ${r[R.LAT].toFixed(5)}, ${r[R.LON].toFixed(5)}</p>
   </div>
   </div>`;
@@ -1050,6 +1053,12 @@ function whoToAsk(r, d, c){
   const id = c.id, grp = c.group;
   if(id==='abandoned_rail' || id==='rail_heritage') tips.push(['Teren kolejowy: dworce zwykle należą do PKP S.A., tory i perony do PKP PLK. Wejście na tory bez zgody jest zabronione i niebezpieczne.',
     [A('https://www.pkp.pl/', 'PKP S.A.'), A('https://www.plk-sa.pl/', 'PKP PLK'), A(g('PKP zgoda na zdjęcia filmowe dworzec'), 'Zgoda na zdjęcia – jak')]]);
+  if(id==='abandoned_military') tips.push(['Dawne tereny wojskowe zwykle zarządza Agencja Mienia Wojskowego (AMW) albo – po przekazaniu – gmina. Czynnych obiektów wojskowych oznaczonych zakazem fotografowania nie wolno filmować.',
+    [A('https://amw.com.pl/', 'Agencja Mienia Wojskowego'), A(g((name||'teren wojskowy')+' '+town+' właściciel'), 'Kto jest właścicielem')]]);
+  if(id==='abandoned_church') tips.push(['Kościoły i kaplice, także opuszczone, zwykle należą do parafii (kuria diecezjalna podpowie, do której). Cerkwie – do parafii prawosławnej lub greckokatolickiej, czasem do gminy. Zabytki – zapytaj też wojewódzkiego konserwatora.',
+    [A(g('parafia '+town+' kontakt'), 'Parafia – kontakt'), A(g('wojewódzki konserwator zabytków '+town), 'Konserwator zabytków')]]);
+  if(id==='abandoned_palace') tips.push(['Opuszczone pałace i dwory mają różnych właścicieli: prywatny inwestor, gmina albo KOWR (dawne majątki PGR). Często jest dozorca albo sąsiad, który zna właściciela.',
+    [A('https://www.kowr.gov.pl/', 'KOWR'), A(g((name||'pałac')+' '+town+' właściciel'), 'Kto jest właścicielem')]]);
   if(id==='subway') tips.push(['Stacje metra: na zdjęcia komercyjne potrzebna zgoda przewoźnika.', [A('https://www.metro.waw.pl/', 'Metro Warszawskie'), A(g('Metro Warszawskie zgoda na zdjęcia filmowe'), 'Zgoda na zdjęcia – jak')]]);
   if(grp==='nature' && !park) tips.push(['Jeśli to las państwowy, komercyjne zdjęcia wymagają zgody nadleśnictwa. Nadleśnictwo sprawdzisz na mapie Banku Danych o Lasach.',
     [A('https://www.bdl.lasy.gov.pl/portal/mapy', 'Mapa nadleśnictw (BDL)'), A(g('nadleśnictwo '+town+' kontakt'), 'Nadleśnictwo – kontakt')]]);
@@ -1193,10 +1202,34 @@ async function loadParcel(r){
 }
 
 // ---------- dodawanie własnego spotu ----------
-function addSpotAt(ll){
-  S.addMode = false; document.body.classList.remove('addmode'); $('#btnAdd').classList.remove('acc');
+// link z Google Maps / OSM albo współrzędne (dziesiętne, z przecinkiem, stopnie-minuty-sekundy) → {lat, lng, name}
+function parseLL(raw){
+  let s = String(raw||'').trim(); if(!s) return null;
+  try{ s = decodeURIComponent(s.replace(/\+/g,' ')); }catch(e){}
+  const num = x => +String(x).replace(',','.');
+  const pick = (a, b) => { let lat=num(a), lon=num(b); if(lat>=13 && lat<=25 && lon>=48 && lon<=56) [lat, lon] = [lon, lat]; return okLL(lat, lon) ? {lat, lng:lon} : null; };
+  const place = (/\/place\/([^/@]+)/.exec(s)||[])[1];
+  const name = place && !/^-?\d/.test(place) ? place.trim().slice(0,80) : '';
+  const tries = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|query|ll|destination|daddr|center|viewpoint)=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/,
+    /mlat=(-?\d+\.\d+).*?mlon=(-?\d+\.\d+)/, /#map=[\d.]+\/(-?\d+\.\d+)\/(-?\d+\.\d+)/, /@(-?\d+\.\d+),(-?\d+\.\d+)/];
+  for(const re of tries){ const m = re.exec(s); if(m){ const r = pick(m[1], m[2]); if(r) return {...r, name}; } }
+  const dms = /(\d{1,3})°\s*(\d{1,2})['′’]\s*(?:(\d{1,2}(?:[.,]\d+)?)["″”]?)?\s*([NS])[\s,;]+(\d{1,3})°\s*(\d{1,2})['′’]\s*(?:(\d{1,2}(?:[.,]\d+)?)["″”]?)?\s*([EW])/i.exec(s);
+  if(dms){ const d = (a,b,c,h) => (+a + +b/60 + num(c||0)/3600) * (/[SW]/i.test(h)?-1:1); const r = pick(d(dms[1],dms[2],dms[3],dms[4]), d(dms[5],dms[6],dms[7],dms[8])); if(r) return {...r, name}; }
+  const m = /(-?\d{1,3}[.,]\d{3,})\s*[,; ]\s*(-?\d{1,3}[.,]\d{3,})/.exec(s);
+  if(m){ const r = pick(m[1], m[2]); if(r) return {...r, name}; }
+  return null;
+}
+function addFromText(txt){
+  const ll = parseLL(txt);
+  if(!ll){ toast(/goo\.gl|maps\.app/.test(txt) ? 'Krótki link – otwórz go i skopiuj pełny adres z paska albo współrzędne pinezki' : 'Nie widzę tu współrzędnych ani linku z mapy'); return; }
+  S.map.setView([ll.lat, ll.lng], Math.max(S.map.getZoom(), 16));
+  $('#addLL').value = '';
+  addSpotAt(ll, ll.name);
+}
+function addSpotAt(ll, name0=''){
+  S.addMode = false; document.body.classList.remove('addmode'); $('#btnAdd').classList.remove('acc'); $('#addbar').hidden = true;
   modal(`<h2>Nowy spot</h2><p class="mute">${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</p>
-    <label>Nazwa<input id="nName" maxlength="80" placeholder="np. Dach parkingu przy Złotych Tarasach"></label>
+    <label>Nazwa<input id="nName" maxlength="80" value="${esc(name0)}" placeholder="np. Dach parkingu przy Złotych Tarasach"></label>
     <label>Kategoria<select id="nCat">${S.meta.groups.map(g=>`<optgroup label="${esc(g.name)}">${S.cats.filter(c=>c.group===g.id).map(c=>`<option value="${c.id}">${esc(c.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <label>Notatka<textarea id="nNote" placeholder="Jak wejść, kogo pytać, o której najlepiej…"></textarea></label>
     <label>Link do zdjęcia (opcjonalnie)<input id="nImg" type="url" placeholder="https://…"></label>

@@ -363,6 +363,8 @@ def build(master, ref_raw, state):
             "area": s.get("area", 0),
             "first": s.get("first", initial),
             "src": s.get("src", "osm"),
+            "cmc": s.get("cmcat") or next((v.strip()[9:].replace("_", " ") for v in (t.get("wikimedia_commons") or "").split(";")
+                                           if v.strip().lower().startswith("category:")), ""),
             "img_ext": t.get("image") if t.get("image", "").startswith("http") and "wikimedia" not in t.get("image", "") else "",
             "mapillary": t.get("mapillary", ""),
         }

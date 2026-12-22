@@ -10,7 +10,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 DOCS_DATA = os.path.join(ROOT, "docs", "data")
-UA = "SpotHunter/1.0 (film location scouting map; non-commercial)"
+UA = "SpotHunter/1.1 (https://github.com/jakubrissne/spothunter; film location scouting map, non-commercial) python-urllib"
 
 
 def log(*a):

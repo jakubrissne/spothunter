@@ -7,7 +7,7 @@ Mapa miejscówek do kręcenia klipów w całej Polsce: urbex, industrial, PRL i 
 ## Jak to działa
 
 1. Codziennie (GitHub Actions, `.github/workflows/scan.yml`) skaner pobiera świeży zrzut OpenStreetMap całej Polski z Geofabrik i wyciąga z niego obiekty pasujące do 49 kategorii (`scanner/categories.py`). Działające obiekty (sklep, biuro, teatr w dawnym kinie) nie trafiają do „opuszczonych”, a bloki 10+ pięter i garaże są grupowane w blokowiska i zespoły garaży.
-   Do tego jedno zapytanie SPARQL do Wikidaty (`scanner/wdsource.py`, CC0) dokłada nieczynne stacje i przystanki kolejowe, ruiny oraz opuszczone i zamknięte obiekty, których nie ma w OSM (ok. 1800). Przy awarii WDQS skaner pyta mirror QLever. Gdy Geofabrik nie odpowiada, zrzut OSM pobierany jest z mirrora OSM France; jeśli i to zawiedzie, tego dnia działa tylko Wikidata, wzbogacanie i przebudowa.
+   Do tego jedno zapytanie SPARQL do Wikidaty (`scanner/wdsource.py`, CC0) dokłada nieczynne stacje i przystanki kolejowe, ruiny oraz opuszczone i zamknięte obiekty, których nie ma w OSM (ok. 1800). Przy awarii WDQS skaner pyta mirror QLever. Trzecie źródło to Wikimedia Commons (`scanner/cmsource.py`): skaner przechodzi drzewo kategorii opuszczonych miejsc, ruin i nieczynnych obiektów w Polsce (np. „Abandoned places in Poland”, „Ruins in Poland”) i z kategorii-miejsc z geotagowanymi zdjęciami robi spoty od razu ze zdjęciami; gdy obiekt już jest w bazie, dokłada mu zdjęcia. Pamięć kategorii: `data/commons.jsonl`, każdy skan odświeża ok. 10 minut najstarszych wpisów. Gdy Geofabrik nie odpowiada, zrzut OSM pobierany jest z mirrora OSM France; jeśli i to zawiedzie, tego dnia działa tylko Wikidata, wzbogacanie i przebudowa.
 2. Nowe spoty są dopisywane do bazy `data/spots.jsonl` (z datą pierwszego wykrycia), zniknięte oznaczane, a po 120 dniach usuwane.
 3. Wzbogacanie: Wikidata (zdjęcie, styl, architekt, rok), Wikipedia (opis), Wikimedia Commons (zdjęcia obiektu i z okolicy, z autorem i licencją).
 4. Dla każdego spotu liczona jest ocena „klipowości”, status prawny, ryzyko, ostrzeżenia, strefa dronowa (lotniska, parki narodowe), miejscowość i województwo.
@@ -37,4 +37,4 @@ Skan ręcznie w chmurze: zakładka **Actions → Skan spotów → Run workflow**
 
 ## Źródła i licencje
 
-Dane miejsc © współtwórcy OpenStreetMap (ODbL) oraz Wikidata (CC0). Zdjęcia: Wikimedia Commons (licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Opinii z Google nie kopiujemy – aplikacja linkuje do Google Maps.
+Dane miejsc © współtwórcy OpenStreetMap (ODbL), Wikidata (CC0) i kategorie Wikimedia Commons. Zdjęcia: Wikimedia Commons (licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Opinii z Google nie kopiujemy – aplikacja linkuje do Google Maps.

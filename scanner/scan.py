@@ -5,7 +5,8 @@
   python scan.py --build-only          # tylko przebuduj docs/data z data/spots.jsonl
 
 Źródła spotów: OpenStreetMap (zrzut Geofabrik) + Wikidata (CC0: nieczynne stacje, ruiny, opuszczone obiekty
-spoza OSM) + zgłoszenia ekipy (issues.py).
+spoza OSM) + Wikimedia Commons (kategorie opuszczonych miejsc i ruin: spoty ze zdjęciami, zdjęcia dla
+istniejących spotów) + zgłoszenia ekipy (issues.py).
 
 Baza główna: data/spots.jsonl (jedna linia = jeden spot, posortowane po id → małe diffy w gicie).
 """
@@ -15,6 +16,7 @@ import json
 import os
 import time
 
+import cmsource
 import osm
 import pbf
 import wdsource
@@ -191,7 +193,7 @@ def prune(master, days=120):
     """Usuwa z bazy spoty zniknięte dawno temu (chyba że mają opinie ekipy albo pochodzą od ekipy)."""
     cut = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     old = [sid for sid, m in master.items()
-           if m.get("gone") and m["gone"] < cut and not m.get("reviews") and m.get("src") in ("osm", "wd")]
+           if m.get("gone") and m["gone"] < cut and not m.get("reviews") and m.get("src") in ("osm", "wd", "cm")]
     for sid in old:
         del master[sid]
     if old:
@@ -395,6 +397,19 @@ def add_wikidata(master, state):
     return wdsource.merge(master, found, state, TODAY)
 
 
+def add_commons(master, state, poland, budget_min):
+    """Spoty i zdjęcia z kategorii Wikimedia Commons (opuszczone miejsca, ruiny, nieczynne obiekty)."""
+    try:
+        store, _ = cmsource.fetch(budget_min)
+    except Exception as ex:  # noqa: BLE001 – błąd Commons nie może zatrzymać skanu
+        log(f"Commons: błąd ({type(ex).__name__}: {str(ex)[:90]}) – używam zapisanej pamięci")
+        store = cmsource.load()
+    if not store:
+        return {"new": 0, "gone": 0, "err": "commons"}
+    found, attach = cmsource.spots(store, master, {c["id"]: c for c in CATEGORIES}, poland)
+    return cmsource.merge(master, found, attach, state, TODAY)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build-only", action="store_true")
@@ -403,6 +418,8 @@ def main():
     ap.add_argument("--geo-limit", type=int, default=2500)
     ap.add_argument("--no-enrich", action="store_true")
     ap.add_argument("--no-wd", action="store_true", help="bez dodatkowych spotów z Wikidaty")
+    ap.add_argument("--no-cm", action="store_true", help="bez spotów i zdjęć z kategorii Wikimedia Commons")
+    ap.add_argument("--cm-min", type=float, default=10, help="czas na odświeżanie kategorii Commons")
     a = ap.parse_args()
 
     pl = load_json(os.path.join(DATA, "poland.geojson"))
@@ -440,6 +457,8 @@ def main():
                 state["last_fetched"] = len(fetched)
         if full and not a.no_wd:  # regionalny test (--pbf) nie ma całej Polski do porównania
             scan_stats["wd"] = add_wikidata(master, state)
+        if full and not a.no_cm:
+            scan_stats["cm"] = add_commons(master, state, pl, a.cm_min)
         scan_stats["pruned"] = prune(master)
         if not a.no_enrich:
             scan_stats["enrich"] = enrich(master, a.budget_min, a.geo_limit)
@@ -449,8 +468,8 @@ def main():
             state["last_scan"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
             hist = state.setdefault("history", [])
             hist.append({"t": state["last_scan"],
-                         "new": scan_stats.get("new", 0) + (scan_stats.get("wd") or {}).get("new", 0),
-                         "gone": scan_stats.get("gone", 0) + (scan_stats.get("wd") or {}).get("gone", 0),
+                         "new": scan_stats.get("new", 0) + sum((scan_stats.get(k) or {}).get("new", 0) for k in ("wd", "cm")),
+                         "gone": scan_stats.get("gone", 0) + sum((scan_stats.get(k) or {}).get("gone", 0) for k in ("wd", "cm")),
                          "total": sum(1 for m in master.values() if not m.get("gone")),
                          "photos": (scan_stats.get("enrich") or {}).get("info", 0)})
             state["history"] = hist[-60:]
