@@ -73,7 +73,10 @@ async function boot(){
     const idx = await fetchJSON('data/index.json?v='+enc(meta.gen), p => setLoad(p));
     S.rows = idx.rows;
   }catch(e){
-    $('#loadtxt').textContent = 'Nie udało się wczytać danych: '+e.message;
+    $('#loadtxt').textContent = /404/.test(e.message)
+      ? 'Trwa pierwszy skan całej Polski (ok. 1,5 h). Odśwież stronę później.'
+      : (navigator.onLine===false ? 'Brak internetu, a dane nie są jeszcze zapisane offline.' : 'Nie udało się wczytać danych: '+e.message);
+    $('#loadbar').style.width='100%';
     return;
   }
   buildOwnRows();

@@ -267,7 +267,8 @@ def build(master, ref_raw, state):
             age = (today - dt.date.fromisoformat(s.get("first", initial))).days
         except ValueError:
             age = 9999
-        is_new = s.get("first", initial) > initial
+        # „nowy” = wykryty po pierwszym skanie i po dodaniu jego kategorii (nowa kategoria ≠ nowe miejsca)
+        is_new = s.get("first", initial) > max(initial, c.get("added", ""))
         flags = ((1 if photos else 0) | (2 if c.get("paid") else 0) | (4 if (t.get("wikipedia") or s.get("wp")) else 0)
                  | (8 if drone["lvl"] == 3 else 0) | (16 if contacts else 0)
                  | (32 if (t.get("heritage") or wd.get("her")) else 0) | (64 if is_new else 0))

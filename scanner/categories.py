@@ -11,6 +11,8 @@ Kategoria pasuje, gdy pasuje DOWOLNY z jej warunków. Kolejność kategorii = pr
 
 legal:  public | heritage | private | restricted | business
 risk:   0 (luz) … 3 (realnie niebezpiecznie)
+added:  data dodania kategorii (RRRR-MM-DD) – ustaw przy NOWEJ kategorii, żeby jej istniejące
+        obiekty nie zalały zakładki „Nowe” (nowe są tylko te wykryte później).
 """
 
 GROUPS = [
