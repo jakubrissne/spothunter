@@ -749,11 +749,17 @@ function bindDetail(r, d){
   if(d.own){
     $('#ownDel').onclick = e => { e.preventDefault(); store.own = store.own.filter(o=>o.id!==id); persist(); buildOwnRows(); applyFilters(); back(); toast('Usunięto'); };
     $('#ownSend').onclick = e => { e.preventDefault(); const o=d.own;
-      const body = `Nowy spot od ekipy\n\n\`\`\`json\n${JSON.stringify({name:o.name, cat:o.cat, lat:+o.lat.toFixed(6), lon:+o.lon.toFixed(6), note:o.note||'', img:o.img||''}, null, 1)}\n\`\`\`\n`;
-      window.open(`https://github.com/${REPO}/issues/new?labels=spot&title=${enc('Spot: '+o.name)}&body=${enc(body)}`, '_blank', 'noopener'); };
+      ghIssue('spot.yml', 'Spot: '+o.name, {name:o.name, cat:o.cat, lat:+o.lat.toFixed(6), lon:+o.lon.toFixed(6), note:o.note||'', img:o.img||''}); };
   }
 }
 const REPO = 'jakubrissne/spothunter';
+// formularz GitHub (etykieta nadaje się sama, także dla osób bez uprawnień do repo); dane w polu „dane” + kopia w schowku
+function ghIssue(tpl, title, data){
+  const json = JSON.stringify(data, null, 1);
+  navigator.clipboard?.writeText(json).catch(()=>{});
+  window.open(`https://github.com/${REPO}/issues/new?template=${tpl}&title=${enc(title)}&dane=${enc(json)}`, '_blank', 'noopener');
+  toast('Dane skopiowane – jeśli pole na GitHubie jest puste, wklej je');
+}
 function reviewDialog(r){
   const mine = store.rate[r[R.ID]] || 0;
   modal(`<h2>Wspólna opinia</h2><p class="mute">Opinia trafi do wszystkich przez GitHub (potrzebne darmowe konto). Pojawi się po najbliższym codziennym skanie.</p>
@@ -762,8 +768,7 @@ function reviewDialog(r){
     <div class="mbtns"><button class="btn" data-close>Anuluj</button><button class="btn acc" data-go>Otwórz GitHub</button></div>`,
     b => { if(!b.hasAttribute('data-go')) return;
       const d = {id:r[R.ID], rating:+$('#rvR').value, text:$('#rvT').value.trim()};
-      const body = `Opinia o spocie: ${r[R.NAME]||r[R.ID]}\n\n\`\`\`json\n${JSON.stringify(d, null, 1)}\n\`\`\`\n`;
-      window.open(`https://github.com/${REPO}/issues/new?labels=opinia&title=${enc('Opinia: '+(r[R.NAME]||r[R.ID]))}&body=${enc(body)}`, '_blank', 'noopener');
+      ghIssue('opinia.yml', 'Opinia: '+(r[R.NAME]||r[R.ID]), d);
       closeModal(); });
 }
 function renderSun(r, date){

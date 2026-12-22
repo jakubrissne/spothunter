@@ -1,0 +1,17 @@
+name: Opinia o spocie
+description: Wspólna opinia ekipy o spocie (najwygodniej z aplikacji – karta spotu → Opinie ludzi)
+title: "Opinia: "
+labels: ["opinia"]
+body:
+  - type: markdown
+    attributes:
+      value: Opinia z aplikacji ma już wypełnione dane – kliknij **Submit new issue**. Pojawi się w karcie spotu po najbliższym skanie.
+  - type: textarea
+    id: dane
+    attributes:
+      label: Opinia
+      description: 'JSON: id (identyfikator spotu z karty, np. w123456), rating (0–5), text (opinia).'
+      render: json
+      placeholder: '{"id": "w26179734", "rating": 4, "text": "Ochrona w weekendy, najlepsze światło wieczorem"}'
+    validations:
+      required: true

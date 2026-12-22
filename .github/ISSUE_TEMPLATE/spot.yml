@@ -1,0 +1,19 @@
+name: Nowy spot
+description: Zgłoś spot do wspólnej mapy SpotHunter (najwygodniej z aplikacji – dane wypełnią się same)
+title: "Spot: "
+labels: ["spot"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Zgłoszenie z aplikacji ma już wypełnione dane – wystarczy kliknąć **Submit new issue**.
+        Spot pojawi się na mapie po najbliższym codziennym skanie (ok. 4:40).
+  - type: textarea
+    id: dane
+    attributes:
+      label: Dane spotu
+      description: 'JSON: name (nazwa), cat (kategoria), lat, lon (współrzędne), note (opis), img (link do zdjęcia, opcjonalnie).'
+      render: json
+      placeholder: '{"name": "Stara przędzalnia", "cat": "abandoned_industry", "lat": 52.2297, "lon": 21.0122, "note": "wejście od tyłu", "img": ""}'
+    validations:
+      required: true

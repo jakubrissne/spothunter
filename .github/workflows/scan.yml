@@ -31,13 +31,16 @@ jobs:
           python-version: "3.12"
       - name: Zależności
         run: pip install osmium==4.4.0
-      - name: Zgłoszenia ekipy (issues z etykietą spot)
+      - name: Zgłoszenia ekipy (spoty i opinie z GitHub Issues)
+        id: issues
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scanner/issues.py
       - name: Skan
         run: python scanner/scan.py --budget-min "${{ github.event.inputs.budget || '60' }}" --geo-limit "${{ github.event.inputs.geo_limit || '3000' }}"
       - name: Zapis wyników
+        # także gdy skan padnie – żeby nie zgubić przyjętych już zgłoszeń ekipy (zapisy są atomowe)
+        if: ${{ !cancelled() && steps.issues.outcome == 'success' }}
         run: |
           git config user.name "spothunter-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

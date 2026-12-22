@@ -17,7 +17,7 @@ W aplikacji (w przeglądarce, na żywo): złota i niebieska godzina (SunCalc), p
 ## Ekipa
 
 - Statusy, oceny, notatki, plany zdjęciowe i własne spoty są zapisywane w przeglądarce. Wymiana: Info → Eksport / Import, plany wysyłasz linkiem.
-- Własny spot można zgłosić do wspólnej bazy (GitHub Issue z etykietą `spot`, wymaga konta GitHub). Skaner dodaje go przy najbliższym przebiegu.
+- Własny spot można zgłosić do wspólnej bazy, a do każdego spotu dodać wspólną opinię (formularze GitHub Issues „Nowy spot” / „Opinia o spocie”, wymaga darmowego konta GitHub; z aplikacji dane wypełniają się same). Skaner dodaje je przy najbliższym przebiegu. Błędne zgłoszenie dostaje etykietę `do-poprawy` – po poprawce usuń etykietę.
 
 ## Uruchomienie lokalnie
 
