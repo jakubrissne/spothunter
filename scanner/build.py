@@ -126,9 +126,31 @@ class Ref:
         self.voiv = ref.get("voiv", [])
         self.vnames = [v["name"] for v in self.voiv]
         grid = {}
-        for p in ref.get("places", []):
+        places = ref.get("places", [])
+        for p in places:
             grid.setdefault((int(p[0] * 10), int(p[1] * 10)), []).append(p)
         self.grid = grid
+        # dzielnica → miasto: punkt miasta jest w centrum, więc na obrzeżach (np. Ursynów) bliżej bywa wieś za granicą;
+        # dzielnica (place=suburb/quarter) mówi, w jakim mieście naprawdę jesteśmy
+        towns = {}
+        for p in places:
+            if p[3] in ("c", "t"):
+                towns.setdefault((int(p[0] * 2), int(p[1] * 2)), []).append(p)
+        self.parent = {}
+        for p in places:
+            if p[3] not in ("s", "q"):
+                continue
+            best = None
+            gy, gx = int(p[0] * 2), int(p[1] * 2)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    for c in towns.get((gy + dy, gx + dx), []):
+                        km = math.sqrt((c[0] - p[0]) ** 2 + ((c[1] - p[1]) * 0.63) ** 2) * 111
+                        lim = 25 if c[3] == "c" else 7
+                        if km < lim and (best is None or km - (10 if c[3] == "c" else 0) < best[0]):
+                            best = (km - (10 if c[3] == "c" else 0), c[2])
+            if best:
+                self.parent[(p[0], p[1], p[2])] = best[1]
         self.park_bb = []
         for p in self.parks:
             xs, ys = [], []
@@ -158,6 +180,12 @@ class Ref:
                             best_sub = (d, p)
                     elif best is None or d < best[0]:
                         best = (d, p)
+        if best_sub:
+            sub = best_sub[1]
+            skm = math.sqrt(best_sub[0]) * 111
+            city = self.parent.get((sub[0], sub[1], sub[2]))
+            if city and skm < 2.5 and (not best or skm < math.sqrt(best[0]) * 111 + 0.5 or best[1][2] == city):
+                return city if city == sub[2] else f"{city}, {sub[2]}"
         if not best:
             return ""
         name = best[1][2]
