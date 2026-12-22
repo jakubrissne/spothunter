@@ -495,6 +495,18 @@ async function callSheet(bd, arr){
     ${rows}<p class="m" style="margin-top:20px">SpotHunter · dane: OpenStreetMap, Wikimedia, Open-Meteo. Legalność i dron – orientacyjnie, sprawdź przed zdjęciami.</p></body></html>`);
   w.document.close();
 }
+function downloadKML(bd, arr){
+  const x = v => String(v??'').replace(/[<>&'"]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[ch]));
+  const pm = arr.map((r, i) => { const c = S.catByIdx[r[R.CAT]]; const note = store.notes[r[R.ID]] || '';
+    const url = location.origin + location.pathname + '#s/' + enc(r[R.ID]);
+    return `<Placemark><name>${x((i+1)+'. '+(r[R.NAME]||c.label))}</name><description>${x(c.label+(r[R.PLACE]?' · '+r[R.PLACE]:'')+(note?'\n'+note:'')+'\n'+url)}</description><Point><coordinates>${r[R.LON]},${r[R.LAT]},0</coordinates></Point></Placemark>`; }).join('\n');
+  const kml = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(bd.name)}</name>\n${pm}\n</Document></kml>\n`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([kml], {type:'application/vnd.google-earth.kml+xml'}));
+  a.download = (bd.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'plan') + '.kml';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('KML pobrany – zaimportuj w Google My Maps lub Organic Maps');
+}
 function renderBoards(){
   const v = $('#view');
   if(S.board){
@@ -506,7 +518,7 @@ function renderBoards(){
       <label class="mute">Data zdjęć <input type="date" id="bDate" value="${esc(bd.date||'')}"></label>
       <div class="links" style="margin-top:10px">
         ${arr.length?`<a href="${esc(boardRoute(bd))}" target="_blank" rel="noopener">Trasa w Google Maps</a>`:''}
-        ${arr.length>2?'<a href="#" id="bOpt">Ułóż trasę (najkrócej)</a>':''}${arr.length?'<a href="#" id="bSheet">Arkusz zdjęciowy (druk / PDF)</a>':''}
+        ${arr.length>2?'<a href="#" id="bOpt">Ułóż trasę (najkrócej)</a>':''}${arr.length?'<a href="#" id="bSheet">Arkusz zdjęciowy (druk / PDF)</a><a href="#" id="bKml" title="Google My Maps, Google Earth, Organic Maps, Mapy.com">Pobierz KML</a>':''}
         <a href="#" id="bShow">Pokaż na mapie</a><a href="#" id="bShare">Udostępnij link ekipie</a><a href="#" id="bRen">Zmień nazwę</a><a href="#" id="bDel">Usuń plan</a></div>
       ${arr.length>1?`<p class="mute">Trasa: ok. ${fmt1(pathKm(arr))} km w linii prostej (drogą zwykle 1,3–1,5×).</p>`:''}
       ${arr.length>10?'<p class="mute">Google Maps przyjmuje do 10 punktów trasy – bierzemy pierwsze 10.</p>':''}</div>
@@ -525,6 +537,7 @@ function renderBoards(){
       const opt = optimizeOrder(arr, S.me); bd.spots = opt.map(r=>r[R.ID]).concat(bd.spots.filter(id=>!S.byId.get(id))); persist(); renderBoards();
       toast(S.me ? 'Trasa od Twojej lokalizacji' : `Trasa: ${fmt1(before)} → ${fmt1(pathKm(opt))} km`); };
     if($('#bSheet')) $('#bSheet').onclick = e => { e.preventDefault(); callSheet(bd, arr); };
+    if($('#bKml')) $('#bKml').onclick = e => { e.preventDefault(); downloadKML(bd, arr); };
     $('#bBack').onclick = () => { S.board=null; renderBoards(); };
     $('#bDate').onchange = e => { bd.date = e.target.value; persist(); };
     $('#bShow').onclick = e => { e.preventDefault(); if(!arr.length) return; S.map.fitBounds(arr.map(r=>[r[R.LAT],r[R.LON]]), {padding:[40,40], maxZoom:15}); if(innerWidth<900) setPanel('peek'); };
