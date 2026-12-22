@@ -56,7 +56,11 @@ CATEGORIES = [
              "man_made=works,abandoned=yes", "abandoned:landuse=industrial", "disused:landuse=industrial",
              "abandoned:building~industrial|factory|warehouse", "building~industrial|factory|warehouse,abandoned=yes",
              "building~industrial|factory|warehouse,disused=yes", "landuse=brownfield,name"],
-      exclude=ACTIVE_USE, gate=200, score=8, legal="private", risk=2, vibes=["urbex", "industrial", "beton", "cegła", "mrok"]),
+      exclude=ACTIVE_USE + [
+          # teren już oczyszczony albo zrekultywowane wysypisko – nie ma czego kręcić
+          r"landuse=brownfield,name~wyburzeni|rozbi[oó]rk|teren[y]? po\b|sk[lł]adowisk|wysypisk|zrekultyw",
+          r"landuse=brownfield,description~zrekultyw|sk[lł]adowisk|wysypisk|wyburzon|rozebran"],
+      gate=200, score=8, legal="private", risk=2, vibes=["urbex", "industrial", "beton", "cegła", "mrok"]),
     C(id="abandoned_airfield", group="urbex", label="Opuszczone lotniska i hangary",
       match=["abandoned:aeroway~aerodrome|hangar|runway", "disused:aeroway~aerodrome|hangar|runway",
              "aeroway=hangar,disused=yes", "aeroway=hangar,abandoned=yes"],
@@ -116,8 +120,10 @@ CATEGORIES = [
 
     # ---------------- ARCHITEKTURA / PRL ----------------
     C(id="brutalism", group="arch", label="Brutalizm, modernizm, socrealizm",
-      match=["building:architecture~brutalis|modern|socialist|soviet|constructivis|functionalis|international|postmodern",
-             "architecture~brutalis|modern|socialist|constructivis|functionalis|postmodern"],
+      match=["building:architecture~brutalis|^modern$|modernis|socialist|soviet|socrealis|constructivis|functionalis|international",
+             "architecture~brutalis|^modern$|modernis|socialist|socrealis|constructivis|functionalis"],
+      # „modern” w OSM bywa też szklanym biurowcem z 2015 r. – liczy się epoka PRL i wcześniej
+      exclude=["start_date~^(199[5-9]|20)"],
       score=7, legal="public", risk=0, vibes=["beton", "PRL", "geometria", "miasto"]),
     C(id="blocks", group="arch", label="Bloki i wieżowce mieszkalne (10+ pięter)",
       match=["building~^(apartments|residential|dormitory)$,building:levels>=10"],
