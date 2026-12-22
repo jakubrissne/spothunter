@@ -677,6 +677,7 @@ function detailHTML(r, d){
     ${contacts?`<dl class="kv">${contacts}</dl>`:'<p class="mute">Brak kontaktu w danych. Właściciela znajdziesz przez działkę poniżej, albo zapytaj w gminie.</p>'}
     ${d.tags?.operator?`<p class="mute">Zarządca: ${esc(d.tags.operator)}</p>`:''}${d.tags?.owner?`<p class="mute">Właściciel: ${esc(d.tags.owner)}</p>`:''}
     ${d.addr?`<p class="mute">Adres: ${esc(d.addr)}</p>`:''}
+    ${whoToAsk(r, d, c)}
   </div>
 
   <div class="sec"><h2>Właściciel i działka</h2>
@@ -699,6 +700,30 @@ function detailHTML(r, d){
     <p class="src">ID ${esc(r[R.ID])} · w bazie od ${esc(d.first||'–')} · ${r[R.LAT].toFixed(5)}, ${r[R.LON].toFixed(5)}</p>
   </div>
   </div>`;
+}
+// „Kogo zapytać” – podpowiedź zależna od rodzaju miejsca (linki: strony instytucji albo wyszukiwanie)
+function whoToAsk(r, d, c){
+  const town = (r[R.PLACE]||'').replace(/^k\. /,'').split(',')[0];
+  const name = r[R.NAME] || '';
+  const g = s => `https://www.google.com/search?q=${enc(s)}`;
+  const A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const tips = [];
+  const park = /Park narodowy \(([^)]+)\)/.exec(d.drone?.txt||'');
+  if(park) tips.push([`W granicach ${park[1]}: zdjęcia komercyjne i dron tylko za zgodą dyrekcji parku.`, [A(g(park[1]+' zgoda na zdjęcia filmowe'), 'Dyrekcja parku – zgoda')]]);
+  const id = c.id, grp = c.group;
+  if(id==='abandoned_rail' || id==='rail_heritage') tips.push(['Teren kolejowy: dworce zwykle należą do PKP S.A., tory i perony do PKP PLK. Wejście na tory bez zgody jest zabronione i niebezpieczne.',
+    [A('https://www.pkp.pl/', 'PKP S.A.'), A('https://www.plk-sa.pl/', 'PKP PLK'), A(g('PKP zgoda na zdjęcia filmowe dworzec'), 'Zgoda na zdjęcia – jak')]]);
+  if(id==='subway') tips.push(['Stacje metra: na zdjęcia komercyjne potrzebna zgoda przewoźnika.', [A('https://www.metro.waw.pl/', 'Metro Warszawskie'), A(g('Metro Warszawskie zgoda na zdjęcia filmowe'), 'Zgoda na zdjęcia – jak')]]);
+  if(grp==='nature' && !park) tips.push(['Jeśli to las państwowy, komercyjne zdjęcia wymagają zgody nadleśnictwa. Nadleśnictwo sprawdzisz na mapie Banku Danych o Lasach.',
+    [A('https://www.bdl.lasy.gov.pl/portal/mapy', 'Mapa nadleśnictw (BDL)'), A(g('nadleśnictwo '+town+' kontakt'), 'Nadleśnictwo – kontakt')]]);
+  if(id==='blocks' || id==='garages') tips.push([id==='blocks' ? 'Bloki: dachy, klatki i podwórka to teren spółdzielni lub wspólnoty – pytaj w administracji osiedla.' : 'Garaże: zwykle spółdzielnia lub stowarzyszenie użytkowników – pytaj w administracji albo samych właścicieli boksów.',
+    [A(g('spółdzielnia mieszkaniowa '+town+' administracja'), 'Spółdzielnie w okolicy')]]);
+  if(grp==='heritage' || id==='forts') tips.push(['Zamki, pałace i forty często mają zarządcę (muzeum, hotel, fundacja, gmina) z cennikiem sesji zdjęciowych.', [A(g((name||c.label)+' '+town+' sesja zdjęciowa zgoda'), 'Sesja zdjęciowa – zasady')]]);
+  if(grp==='paid' || c.paid) tips.push(['Miejsce komercyjne: zapytaj o wynajem na zdjęcia (często taniej poza godzinami otwarcia).', [A(g((name||c.label)+' '+town+' wynajem na zdjęcia'), 'Wynajem – kontakt')]]);
+  if(grp==='urbex' || grp==='industrial') tips.push(['Właściciela ustalisz przez numer działki (sekcja niżej) – w starostwie dostaniesz wypis z ewidencji. Ochrona na miejscu często poda kontakt do zarządcy.', []]);
+  if(id==='stadium' || id==='parking_ms' || id==='skyscraper') tips.push(['Obiekt ma zarządcę – kontakt zwykle na tablicy przy wejściu lub na stronie obiektu (dział marketingu / PR).', [A(g((name||c.label)+' '+town+' zarządca kontakt'), 'Zarządca – kontakt')]]);
+  if(!tips.length) return '';
+  return `<h3 style="margin-top:12px">Kogo zapytać o zgodę</h3>${tips.map(([t, l])=>`<p class="mute">${esc(t)}</p>${l.length?`<div class="links">${l.join('')}</div>`:''}`).join('')}`;
 }
 function legalExtra(r, k){
   const lat=r[R.LAT], lon=r[R.LON];
