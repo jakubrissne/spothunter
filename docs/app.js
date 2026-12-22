@@ -160,6 +160,12 @@ async function boot(){
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 
+// cała Polska w kadrze (na telefonie z zapasem na dolny panel)
+function homeView(){
+  const PL = [[49.0, 14.12], [54.84, 24.15]];
+  const mob = innerWidth < 900;
+  S.map.fitBounds(PL, mob ? {paddingTopLeft:[8, 8], paddingBottomRight:[8, Math.round(innerHeight*0.35)]} : {padding:[20, 20]});
+}
 async function fetchJSON(url, onProgress){
   const r = await fetch(url);
   if(!r.ok) throw new Error(r.status+' '+url);
@@ -185,7 +191,8 @@ function buildOwnRows(){
 
 // ---------- mapa ----------
 function initMap(){
-  const m = S.map = L.map('map', {zoomControl:false, preferCanvas:true, worldCopyJump:false, minZoom:5, maxZoom:20}).setView([52.0,19.4],6);
+  const m = S.map = L.map('map', {zoomControl:false, preferCanvas:true, worldCopyJump:false, minZoom:5, maxZoom:20, zoomSnap:0.25});
+  homeView();
   L.control.zoom({position:'bottomright'}).addTo(m);
   L.control.scale({imperial:false, position:'bottomleft'}).addTo(m);
   S.markers = L.layerGroup().addTo(m);
@@ -210,7 +217,7 @@ const rowGroup = r => S.groups[S.catByIdx[r[R.CAT]].group].i;
 
 function buildCluster(){
   const feats = S.filtered.map((r,i) => ({type:'Feature', geometry:{type:'Point', coordinates:[r[R.LON], r[R.LAT]]}, properties:{i, g:rowGroup(r)}}));
-  S.sc = new Supercluster({radius:58, maxZoom:15, minPoints:3,
+  S.sc = new Supercluster({radius: innerWidth < 900 ? 72 : 60, maxZoom:15, minPoints:3,
     map: p => ({c:{[p.g]:1}}),
     reduce: (a,b) => { for(const k in b.c) a.c[k]=(a.c[k]||0)+b.c[k]; }});
   S.sc.load(feats);
@@ -225,7 +232,7 @@ function renderMap(){
     if(f.properties.cluster){
       const n = f.properties.point_count, c = f.properties.c;
       let best=0,bv=-1; for(const k in c) if(c[k]>bv){bv=c[k];best=+k;}
-      const size = Math.round(28 + Math.min(30, Math.log10(n)*12));
+      const size = Math.round(24 + Math.min(24, Math.log10(n)*10));
       const icon = L.divIcon({html:`<div class="cl-bub" style="width:${size}px;height:${size}px;background:${groupColor(best)}">${n>=1000?Math.round(n/100)/10+'k':n}</div>`, className:'', iconSize:[size,size]});
       L.marker([lat,lon], {icon, keyboard:false}).on('click', () => S.map.setView([lat,lon], Math.min(S.sc.getClusterExpansionZoom(f.properties.cluster_id), 17))).addTo(S.markers);
     }else{
@@ -363,7 +370,7 @@ function bindUI(){
   $('#modal').addEventListener('click', e => { if(e.target.id==='modal') closeModal(); });
   addEventListener('keydown', e => { if(e.key==='Escape'){ if(!$('#modal').hidden) closeModal(); else if(!$('#filters').hidden) toggleFilters(false); else if(S.cur) back(); } });
   addEventListener('hashchange', route);
-  $('#brand').onclick = e => { e.preventDefault(); S.cur=null; history.replaceState(null,'',location.pathname); S.map.setView([52.0,19.4],6); setTab('list'); };
+  $('#brand').onclick = e => { e.preventDefault(); S.cur=null; history.replaceState(null,'',location.pathname); homeView(); setTab('list'); };
   setPanel(innerWidth<900 ? (store.panel||'half') : 'half');
 }
 function setPanel(st){ const p=$('#panel'); p.classList.remove('peek','half','full'); p.classList.add(st); if(!S.cur){store.panel=st; persist();} setTimeout(()=>S.map.invalidateSize(),300); }
