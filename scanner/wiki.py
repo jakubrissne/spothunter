@@ -2,10 +2,9 @@
 import hashlib
 import html
 import re
-import time
 import urllib.parse
 
-from common import get_json, log
+from common import get_json
 
 WD_API = "https://www.wikidata.org/w/api.php"
 PLWIKI_API = "https://pl.wikipedia.org/w/api.php"
@@ -17,9 +16,16 @@ BAD_FILE = re.compile(
     r"locator|signature|podpis|tabliczka|scan|skan|dokument|document|\bpdf\b|ikona|icon|qr)", re.I)
 
 
+class ApiError(Exception):
+    pass
+
+
 def q(api, **params):
-    params.update(format="json", formatversion="2")
-    return get_json(api + "?" + urllib.parse.urlencode(params), timeout=60)
+    params.update(format="json", formatversion="2", maxlag="5")
+    d = get_json(api + "?" + urllib.parse.urlencode(params), timeout=60)
+    if isinstance(d, dict) and d.get("error"):
+        raise ApiError(d["error"].get("code", "error"))
+    return d
 
 
 def file_hash(name):
@@ -94,7 +100,6 @@ def wikidata_batch(qids):
                 "label": (labels.get("pl") or labels.get("en") or {}).get("value"),
                 "desc": (descs.get("pl") or descs.get("en") or {}).get("value"),
             }
-        time.sleep(0.3)
     return res
 
 
@@ -105,7 +110,6 @@ def wikidata_labels(qids):
         for qid, ent in (d.get("entities") or {}).items():
             lb = ent.get("labels", {})
             out[qid] = (lb.get("pl") or lb.get("en") or {}).get("value", qid)
-        time.sleep(0.3)
     return out
 
 
@@ -128,18 +132,13 @@ def wikipedia_extracts(titles):
                 out[t] = (tt, (p.get("extract") or "").strip()[:1200])
             else:
                 out[t] = (None, "")
-        time.sleep(0.3)
     return out
 
 
 # ---------------- Commons ----------------
 def commons_category_files(cat, limit=8):
     cat = cat if cat.lower().startswith("category:") else "Category:" + cat
-    try:
-        d = q(COMMONS_API, action="query", list="categorymembers", cmtitle=cat, cmtype="file", cmlimit=limit * 2)
-    except Exception as ex:  # noqa: BLE001
-        log("  commons cat", cat, ex)
-        return []
+    d = q(COMMONS_API, action="query", list="categorymembers", cmtitle=cat, cmtype="file", cmlimit=limit * 2)
     files = [clean_file(m["title"]) for m in d.get("query", {}).get("categorymembers", [])]
     return [f for f in files if IMG_EXT.search(f) and not BAD_FILE.search(f)][:limit]
 
@@ -181,5 +180,4 @@ def commons_info(files):
                 "l": strip_html(em.get("LicenseShortName", {}).get("value", ""))[:30],
                 "w": ii.get("width"), "h": ii.get("height"),
             }
-        time.sleep(0.2)
     return out

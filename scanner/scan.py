@@ -175,28 +175,58 @@ def days_since(d):
         return 10_000
 
 
+def _photos_from(files_src, info):
+    photos = []
+    for f, src, dist in files_src:
+        i = info.get(f)
+        if not i or (i.get("w") or 0) < 300:
+            continue
+        p = {"f": f, "h": wiki.file_hash(f), "a": i["a"], "l": i["l"], "s": src}
+        if dist is not None:
+            p["d"] = dist
+        photos.append(p)
+    return photos
+
+
 def enrich(master, budget_min, geo_limit):
+    """Wikidata → Wikipedia → zdjęcia. Każdy etap przerywa się przy limicie API i wraca przy kolejnym skanie."""
+    from build import score_spot
+    from common import RateLimited
     t_end = time.time() + budget_min * 60
-    live = [s for s in master.values() if not s.get("gone")]
-    stats = {"wd": 0, "wp": 0, "cat": 0, "geo": 0, "info": 0}
+    live = sorted((s for s in master.values() if not s.get("gone")), key=lambda s: -score_spot(s))
+    stats = {"wd": 0, "wp": 0, "direct": 0, "cat": 0, "geo": 0, "photos": 0, "stopped": []}
+    enr = lambda s: s.setdefault("enr", {})  # noqa: E731
+
+    def stopped(stage, ex):
+        log(f"  {stage}: przerwano ({type(ex).__name__}: {str(ex)[:90]}) – dokończymy przy następnym skanie")
+        stats["stopped"].append(stage)
 
     # 1) Wikidata
-    need = [s for s in live if s["tags"].get("wikidata", "").startswith("Q") and days_since(s.get("enr", {}).get("wd")) > 45]
+    need = [s for s in live if s["tags"].get("wikidata", "").startswith("Q") and days_since(enr(s).get("wd")) > 45]
+    qid = lambda s: s["tags"]["wikidata"].split(";")[0].strip()  # noqa: E731
     if need:
-        qids = sorted({s["tags"]["wikidata"].split(";")[0].strip() for s in need})
+        qids = list(dict.fromkeys(qid(s) for s in need))
         log(f"Wikidata: {len(qids)} obiektów")
-        data = wiki.wikidata_batch(qids)
-        extra = sorted({x for d in data.values() for x in d.get("style", []) + d.get("arch", [])})
-        labels = wiki.wikidata_labels(extra) if extra else {}
+        data = {}
+        try:
+            for i in range(0, len(qids), 500):
+                if time.time() > t_end:
+                    break
+                data.update(wiki.wikidata_batch(qids[i:i + 500]))
+            extra = sorted({x for d in data.values() for x in d.get("style", []) + d.get("arch", [])})
+            labels = wiki.wikidata_labels(extra) if extra else {}
+        except (RateLimited, wiki.ApiError, OSError) as ex:
+            stopped("wikidata", ex)
+            labels = {}
         for s in need:
-            d = data.get(s["tags"]["wikidata"].split(";")[0].strip())
+            d = data.get(qid(s))
             if d is None:
                 continue
             d = dict(d)
             d["style"] = [labels.get(x, x) for x in d.get("style", [])]
             d["arch"] = [labels.get(x, x) for x in d.get("arch", [])]
             s["wd"] = {k: v for k, v in d.items() if v}
-            s.setdefault("enr", {})["wd"] = TODAY
+            enr(s)["wd"] = TODAY
             stats["wd"] += 1
 
     # 2) Wikipedia
@@ -205,84 +235,118 @@ def enrich(master, budget_min, geo_limit):
         if t.startswith("pl:"):
             return t[3:].strip()
         return (s.get("wd") or {}).get("plwiki")
-    need = [s for s in live if wp_title(s) and days_since(s.get("enr", {}).get("wp")) > 60]
+    need = [s for s in live if wp_title(s) and days_since(enr(s).get("wp")) > 60]
     if need and time.time() < t_end:
-        titles = sorted({wp_title(s) for s in need})
+        titles = list(dict.fromkeys(wp_title(s) for s in need))
         log(f"Wikipedia: {len(titles)} artykułów")
-        ex = wiki.wikipedia_extracts(titles)
+        ex_ = {}
+        try:
+            for i in range(0, len(titles), 200):
+                if time.time() > t_end:
+                    break
+                ex_.update(wiki.wikipedia_extracts(titles[i:i + 200]))
+        except (RateLimited, wiki.ApiError, OSError) as ex:
+            stopped("wikipedia", ex)
         for s in need:
-            tt, text = ex.get(wp_title(s), (None, ""))
+            if wp_title(s) not in ex_:
+                continue
+            tt, text = ex_[wp_title(s)]
             if tt:
                 s["wp"] = {"t": tt, "x": text}
-            s.setdefault("enr", {})["wp"] = TODAY
+            enr(s)["wp"] = TODAY
             stats["wp"] += 1
 
-    # 3) Zdjęcia: tagi + Wikidata + kategorie Commons
-    pending_info = {}
+    # 3) Zdjęcia wskazane wprost (tag image/wikimedia_commons, Wikidata P18) – tylko zbiorcze imageinfo
+    direct = {}
     for s in live:
-        if days_since(s.get("enr", {}).get("ph")) <= 60 or time.time() > t_end:
+        if days_since(enr(s).get("ph")) <= 60:
             continue
-        files, cats = wiki.files_from_tags(s["tags"])
-        wd = s.get("wd") or {}
-        files += wd.get("img", [])
-        if wd.get("cat"):
-            cats.append(wd["cat"])
-        src = {f: "obiekt" for f in files}
-        if len(files) < 6:
-            for c in cats[:1]:
-                for f in wiki.commons_category_files(c, 8 - len(files)):
-                    if f not in src:
-                        files.append(f)
-                        src[f] = "obiekt"
-                stats["cat"] += 1
-                pass
-        if files:
-            s["_ph"] = [(f, src[f], None) for f in files[:8]]
-            pending_info[s["id"]] = s
-        s.setdefault("enr", {})["ph"] = TODAY
+        files, _ = wiki.files_from_tags(s["tags"])
+        files = list(dict.fromkeys(files + (s.get("wd") or {}).get("img", [])))
+        direct[s["id"]] = [(f, "obiekt", None) for f in files[:6]]
+    allf = sorted({f for v in direct.values() for f, _, _ in v})
+    log(f"Zdjęcia bezpośrednie: {len(allf)} plików dla {sum(1 for v in direct.values() if v)} spotów")
+    info = {}
+    try:
+        for i in range(0, len(allf), 500):
+            info.update(wiki.commons_info(allf[i:i + 500]))
+        for sid, lst in direct.items():
+            s = master[sid]
+            ph = _photos_from(lst, info)
+            if ph:
+                s["photos"] = ph + [p for p in s.get("photos", []) if p["f"] not in {x["f"] for x in ph}][:8 - len(ph)]
+                stats["direct"] += 1
+            enr(s)["ph"] = TODAY
+    except (RateLimited, wiki.ApiError, OSError) as ex:
+        stopped("zdjęcia", ex)
 
-    # 4) Geowyszukiwanie zdjęć w pobliżu (dla najlepszych spotów bez zdjęć)
-    from build import score_spot
-    cand = [s for s in live if not s.get("photos") and not s.get("_ph") and days_since(s.get("enr", {}).get("geo")) > 90]
-    cand.sort(key=lambda s: -score_spot(s))
+    # 4) Więcej zdjęć z kategorii Commons (najlepsze spoty najpierw)
+    extra = {}
+    errors = 0
+    for s in live:
+        if time.time() > t_end or errors >= 5:
+            break
+        cats = wiki.files_from_tags(s["tags"])[1] + ([s["wd"]["cat"]] if (s.get("wd") or {}).get("cat") else [])
+        if not cats or len(s.get("photos", [])) >= 5 or days_since(enr(s).get("cat")) <= 90:
+            continue
+        try:
+            got = wiki.commons_category_files(cats[0], 6)
+            errors = 0
+        except RateLimited as ex:
+            stopped("kategorie", ex)
+            break
+        except (wiki.ApiError, OSError) as ex:
+            errors += 1
+            log("  kategoria", cats[0], ex)
+            continue
+        have = {p["f"] for p in s.get("photos", [])}
+        extra[s["id"]] = [(f, "obiekt", None) for f in got if f not in have]
+        enr(s)["cat"] = TODAY
+        stats["cat"] += 1
+
+    # 5) Zdjęcia z okolicy (geosearch) dla najlepszych spotów bez zdjęć
+    cand = [s for s in live if not s.get("photos") and not extra.get(s["id"]) and days_since(enr(s).get("geo")) > 90]
     log(f"Commons geosearch: kandydatów {len(cand)}, limit {geo_limit}")
+    errors = 0
     for s in cand[:geo_limit]:
-        if time.time() > t_end:
-            log("  koniec budżetu czasu na zdjęcia")
+        if time.time() > t_end or errors >= 5:
             break
         radius = max(60, min(400, (s.get("area", 0) ** 0.5) / 2 + 60))
         try:
             found = wiki.commons_geosearch(s["lat"], s["lon"], radius)
-        except Exception as ex:  # noqa: BLE001
+            errors = 0
+        except RateLimited as ex:
+            stopped("geosearch", ex)
+            break
+        except (wiki.ApiError, OSError) as ex:
+            errors += 1
             log("  geosearch", s["id"], ex)
+            time.sleep(5 * errors)
             continue
-        s.setdefault("enr", {})["geo"] = TODAY
+        enr(s)["geo"] = TODAY
         stats["geo"] += 1
         if found:
-            s["_ph"] = [(f, "okolica", d) for f, d in found]
-            pending_info[s["id"]] = s
-        pass
+            extra[s["id"]] = [(f, "okolica", d) for f, d in found]
 
-    # 5) Autor / licencja dla zdjęć
-    allfiles = sorted({f for s in pending_info.values() for f, _, _ in s["_ph"]})
-    if allfiles:
-        log(f"Commons imageinfo: {len(allfiles)} plików")
-        info = wiki.commons_info(allfiles)
-        for s in pending_info.values():
-            photos = []
-            for f, src, dist in s.pop("_ph"):
-                i = info.get(f)
-                if not i or (i.get("w") or 0) < 300:
-                    continue
-                p = {"f": f, "h": wiki.file_hash(f), "a": i["a"], "l": i["l"], "s": src}
-                if dist is not None:
-                    p["d"] = dist
-                photos.append(p)
-            if photos:
-                s["photos"] = photos[:8]
-            stats["info"] += 1
-    for s in live:
-        s.pop("_ph", None)
+    # 6) Autor i licencja dla dodatkowych zdjęć
+    allf = sorted({f for v in extra.values() for f, _, _ in v} - set(info))
+    if allf:
+        log(f"Commons imageinfo: {len(allf)} plików")
+        try:
+            for i in range(0, len(allf), 500):
+                info.update(wiki.commons_info(allf[i:i + 500]))
+        except (RateLimited, wiki.ApiError, OSError) as ex:
+            stopped("imageinfo", ex)
+            for sid in extra:  # bez licencji nie pokażemy zdjęć – spróbujemy ponownie następnym razem
+                enr(master[sid]).pop("geo", None)
+                enr(master[sid]).pop("cat", None)
+            extra = {}
+    for sid, lst in extra.items():
+        ph = _photos_from(lst, info)
+        if ph:
+            s = master[sid]
+            s["photos"] = (s.get("photos", []) + ph)[:8]
+            stats["photos"] += 1
     log("wzbogacanie:", stats)
     return stats
 

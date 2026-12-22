@@ -10,12 +10,13 @@ const STATUSES = [
 ];
 const RISK_TXT = ['Niskie ryzyko','Uważaj','Podwyższone ryzyko','Niebezpieczne'];
 const WMO = c => c===0?'słońce':c<=2?'lekkie chmury':c===3?'pochmurno':c<=48?'mgła':c<=57?'mżawka':c<=67?'deszcz':c<=77?'śnieg':c<=82?'przelotny deszcz':c<=86?'przelotny śnieg':'burza';
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const LAYERS = {
   auto:{name:'Mapa (auto)', url:null},
-  light:{name:'Jasna', url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', att:'© OpenStreetMap, © CARTO'},
-  dark:{name:'Ciemna', url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', att:'© OpenStreetMap, © CARTO'},
-  osm:{name:'OpenStreetMap', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', att:'© OpenStreetMap', max:19},
-  sat:{name:'Satelita', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', att:'Imagery © Esri, Maxar, Earthstar Geographics', labels:true},
+  light:{name:'Jasna (OSM)', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', att:'© OpenStreetMap', max:19},
+  dark:{name:'Ciemna (OSM)', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', att:'© OpenStreetMap', max:19, invert:true},
+  graphite:{name:'Grafit', url:ESRI+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', att:'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap', max:16, labels:ESRI+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'},
+  sat:{name:'Satelita', url:ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}', att:'Imagery © Esri, Maxar, Earthstar Geographics', max:19, labels:ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'},
   topo:{name:'Teren', url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', att:'© OpenStreetMap, SRTM, © OpenTopoMap', max:17},
 };
 
@@ -98,7 +99,7 @@ function buildOwnRows(){
 
 // ---------- mapa ----------
 function initMap(){
-  const m = S.map = L.map('map', {zoomControl:false, preferCanvas:true, worldCopyJump:false, minZoom:5}).setView([52.0,19.4],6);
+  const m = S.map = L.map('map', {zoomControl:false, preferCanvas:true, worldCopyJump:false, minZoom:5, maxZoom:20}).setView([52.0,19.4],6);
   L.control.zoom({position:'bottomright'}).addTo(m);
   L.control.scale({imperial:false, position:'bottomleft'}).addTo(m);
   S.markers = L.layerGroup().addTo(m);
@@ -113,9 +114,9 @@ function setLayer(k){
   if(S.labels){ S.map.removeLayer(S.labels); S.labels=null; }
   let L0 = LAYERS[k] || LAYERS.auto;
   if(!L0.url) L0 = matchMedia('(prefers-color-scheme: dark)').matches ? LAYERS.dark : LAYERS.light;
-  S.layer = L.tileLayer(L0.url, {attribution:L0.att, maxZoom:L0.max||20, subdomains:'abcd', detectRetina:true}).addTo(S.map);
+  S.layer = L.tileLayer(L0.url, {attribution:L0.att, maxNativeZoom:L0.max||19, maxZoom:20, subdomains:'abc', className:L0.invert?'inv':''}).addTo(S.map);
   S.layer.bringToBack();
-  if(L0.labels) S.labels = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {subdomains:'abcd', maxZoom:20, pane:'overlayPane'}).addTo(S.map);
+  if(L0.labels) S.labels = L.tileLayer(L0.labels, {maxNativeZoom:L0.max||19, maxZoom:20, pane:'shadowPane'}).addTo(S.map);
   $('#btnLayer').textContent = (LAYERS[k]||LAYERS.auto).name.replace(' (auto)','');
 }
 const groupColor = gi => S.meta.groups[gi]?.color || '#888';

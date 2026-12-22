@@ -26,40 +26,32 @@ def year_of(tags, wd):
 
 
 def score_spot(s):
+    """Ocena „klipowości” 1–10: baza z kategorii + premie (max ok. +2,5)."""
     c = CAT[s["cat"]]
     t = s["tags"]
-    sc = c["score"]
+    bonus = 0.0
     if s.get("photos"):
-        sc += 1
+        bonus += 0.6
     if t.get("wikidata") or t.get("wikipedia"):
-        sc += 0.6
+        bonus += 0.4
     if t.get("heritage") or (s.get("wd") or {}).get("her"):
-        sc += 0.4
-    if t.get("name"):
-        sc += 0.4
-    else:
-        sc -= 0.8
+        bonus += 0.3
     a = s.get("area", 0)
-    if a > 50_000:
-        sc += 1
-    elif a > 5_000:
-        sc += 0.6
-    elif a > 1_000:
-        sc += 0.3
+    bonus += 0.6 if a > 50_000 else 0.4 if a > 5_000 else 0.2 if a > 1_000 else 0
     try:
-        lv = float(t.get("building:levels", "0").split(";")[0])
-        if lv >= 5:
-            sc += 0.4
+        if float(t.get("building:levels", "0").split(";")[0]) >= 5:
+            bonus += 0.2
     except ValueError:
         pass
     if t.get("description") or s.get("wp"):
-        sc += 0.3
+        bonus += 0.2
     if s.get("parts", 1) > 3:
-        sc += 0.3
+        bonus += 0.2
     if c["group"] == "urbex" and t.get("building:condition") == "ruinous":
-        sc += 0.3
+        bonus += 0.2
     if s.get("src") == "user":
-        sc += 1
+        bonus += 1.0
+    sc = c["score"] + min(2.5, bonus) + (0.2 if t.get("name") else -0.8)
     return max(1.0, min(10.0, sc))
 
 

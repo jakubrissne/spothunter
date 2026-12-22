@@ -22,6 +22,15 @@ THROTTLE = {"wikimedia.org": 1.0, "wikipedia.org": 1.0, "wikidata.org": 1.0, "no
 _last_call = {}
 
 
+class RateLimited(Exception):
+    """Serwer każe zwolnić – przerywamy etap i wracamy przy następnym skanie."""
+
+
+def _suffix(url):
+    host = urllib.parse.urlparse(url).hostname or ""
+    return next((sfx for sfx in THROTTLE if host.endswith(sfx)), None)
+
+
 def _throttle(url):
     host = urllib.parse.urlparse(url).hostname or ""
     for suffix, gap in THROTTLE.items():
@@ -49,6 +58,12 @@ def http(url, data=None, timeout=120, tries=4, accept="application/json", pause=
                 raise
             ra = e.headers.get("Retry-After") if e.headers else None
             wait = float(ra) if ra and ra.isdigit() else pause * (2 ** i) * (10 if e.code == 429 else 1)
+            if e.code == 429:
+                sfx = _suffix(url)
+                if sfx:
+                    THROTTLE[sfx] = min(8.0, THROTTLE[sfx] * 1.6)
+                if wait > 20 or i >= 1:
+                    raise RateLimited(f"{url[:60]} (Retry-After {ra})") from e
             log(f"  HTTP {e.code} {url[:70]} – ponawiam za {wait:.0f}s")
             time.sleep(wait)
         except Exception as e:  # timeouty, reset połączenia

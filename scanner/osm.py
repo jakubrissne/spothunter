@@ -100,7 +100,13 @@ for c in CATEGORIES:
 CAT = {c["id"]: c for c in CATEGORIES}
 
 
+GONE_NAME = re.compile(r"zburzon|wyburzon|rozebran|nieistniej|nie istnieje|demolished|\(dawn[ya]\) - nie", re.I)
+GONE_KEY = re.compile(r"^(demolished|razed|removed|destroyed|was)(:|$)")
+
+
 def classify(tags):
+    if GONE_NAME.search(tags.get("name", "")) or any(GONE_KEY.match(k) for k in tags):
+        return None  # obiekt już nie istnieje
     for c in CATEGORIES:
         if any(cond_matches(x, tags) for x in c["xconds"]):
             continue
@@ -112,7 +118,10 @@ def classify(tags):
 
 def passes_gate(spot):
     """Bez nazwy i bez wikidata – musi mieć minimalną powierzchnię (odsiewa szopy, budki itd.)."""
-    gate = CAT[spot["cat"]].get("gate", 0)
+    c = CAT[spot["cat"]]
+    if c.get("min_area") and spot["area"] < c["min_area"]:
+        return False  # np. „zamknięty” urząd jako punkt – to przeprowadzka, a nie pustostan
+    gate = c.get("gate", 0)
     t = spot["tags"]
     if not gate or t.get("name") or t.get("wikidata") or t.get("wikipedia"):
         return True

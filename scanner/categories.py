@@ -36,7 +36,7 @@ CATEGORIES = [
              "disused:tourism~^(hotel|motel|hostel|camp_site|museum|attraction|theme_park|zoo)$",
              "abandoned:leisure~^(stadium|sports_centre|swimming_pool|water_park|ice_rink|theme_park|bandstand|amusement_arcade)$",
              "disused:leisure~^(stadium|sports_centre|swimming_pool|water_park|ice_rink|theme_park)$"],
-      gate=80, score=8, legal="private", risk=2, vibes=["urbex", "mrok", "pusto", "retro"]),
+      gate=80, min_area=150, score=8, legal="private", risk=2, vibes=["urbex", "mrok", "pusto", "retro"]),
     C(id="abandoned_industry", group="urbex", label="Opuszczone fabryki i zakłady",
       match=["abandoned:man_made=works", "disused:man_made=works", "man_made=works,disused=yes",
              "man_made=works,abandoned=yes", "abandoned:landuse=industrial", "disused:landuse=industrial",
