@@ -246,6 +246,24 @@ function filtersChanged(){ persistF(); syncFilterUI(); clearTimeout(fTimer); fTi
 
 // ---------- UI ----------
 function bindUI(){
+  $('#q').addEventListener('keydown', async e => {
+    if(e.key !== 'Enter' || !S.q.trim()) return;
+    clearTimeout(fTimer); applyFilters(); S.inView=false; setTab('list');
+    const res = S.filtered, qn = norm(S.q.trim());
+    // „Płock” ma pokazać Płock, a nie też stację metra „Płocka” w Warszawie
+    const inPlace = res.filter(r => norm(r[R.PLACE]||'').replace(/^k\. /,'').startsWith(qn));
+    if(res.length){
+      const pts = (inPlace.length ? inPlace : res).slice(0, 3000).map(r=>[r[R.LAT], r[R.LON]]);
+      if(pts.length===1) S.map.setView(pts[0], 16); else S.map.fitBounds(pts, {padding:[40,40], maxZoom:15});
+    }else{
+      try{ // brak spotów o tej nazwie → szukam miejscowości
+        const g = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pl&accept-language=pl&q='+enc(S.q.trim()))).json();
+        if(g[0]){ S.q=''; e.target.value=''; applyFilters(); S.inView=true; S.map.setView([+g[0].lat, +g[0].lon], 13); setTab('list'); toast(g[0].display_name.split(',').slice(0,2).join(',')); }
+        else toast('Nic nie znaleziono');
+      }catch{ toast('Wyszukiwanie miejscowości niedostępne'); }
+    }
+    if(innerWidth<900){ e.target.blur(); setPanel('half'); }
+  });
   $('#q').addEventListener('input', e => { S.q = e.target.value; clearTimeout(fTimer); fTimer=setTimeout(()=>{ applyFilters(); if(S.q){ S.inView=false; setTab('list'); } }, 220); });
   $('#btnFilters').onclick = () => toggleFilters(true);
   $('#fClose').onclick = () => toggleFilters(false);
@@ -886,6 +904,11 @@ function renderSun(r, date){
     ['Złota godzina (wieczór)', hm(t.goldenHour)+'–'+hm(t.sunset)], ['Zachód', hm(t.sunset)],
     ['Niebieska godzina (wieczór)', hm(t.sunset)+'–'+hm(t.dusk)], ['Pełna noc od', hm(t.night)],
   ];
+  // księżyc – ważny przy nockach (pełnia = jasno, nów = ciemno)
+  const mi = SunCalc.getMoonIllumination(date), mt = SunCalc.getMoonTimes(date, r[R.LAT], r[R.LON]);
+  const ph = mi.phase, pct = Math.round(mi.fraction*100);
+  const phName = pct<=3 ? 'nów' : pct>=97 ? 'pełnia' : (ph<0.5 ? 'przybywa' : 'ubywa');
+  cells.push(['Księżyc', `${pct}% · ${phName}`], ['Księżyc wschód / zachód', (mt.alwaysUp?'cały czas na niebie':mt.alwaysDown?'nie wschodzi':hm(mt.rise)+' / '+hm(mt.set))]);
   $('#sun').innerHTML = cells.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 async function loadWeather(r){

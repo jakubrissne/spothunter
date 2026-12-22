@@ -1,6 +1,6 @@
 // SpotHunter service worker: aplikacja działa offline, dane odświeżają się w tle.
-const V = 'sh-v11';
-const SHELL = ['./', 'index.html', 'style.css?v=7', 'app.js?v=11', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
+const V = 'sh-v12';
+const SHELL = ['./', 'index.html', 'style.css?v=7', 'app.js?v=12', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/supercluster@8.0.1/dist/supercluster.min.js', 'https://unpkg.com/suncalc@1.9.0/suncalc.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
