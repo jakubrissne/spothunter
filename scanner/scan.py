@@ -91,6 +91,8 @@ def refresh_reference(pbf_ref, full):
     if full or not ref.get("places"):
         ref["places"] = sorted(pbf_ref["places"])
         ref["airports"] = sorted(pbf_ref["airports"], key=lambda a: a["name"])
+    if pbf_ref.get("hospitals") and (full or not ref.get("hospitals")):
+        ref["hospitals"] = pbf_ref["hospitals"]
     old = (time.time() - ref.get("poly_ts", 0)) / 86400 > 30
     if old or not ref.get("voiv"):
         log("odświeżam polygony parków narodowych i województw (Nominatim)…")

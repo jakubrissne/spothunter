@@ -122,6 +122,9 @@ def risk_of(s):
 class Ref:
     def __init__(self, ref):
         self.airports = ref.get("airports", [])
+        self.hosp = {}
+        for h in ref.get("hospitals", []):
+            self.hosp.setdefault((int(h[0] * 2), int(h[1] * 2)), []).append(h)
         self.parks = ref.get("parks", [])
         self.voiv = ref.get("voiv", [])
         self.vnames = [v["name"] for v in self.voiv]
@@ -209,6 +212,24 @@ class Ref:
             if x0 <= lon <= x1 and y0 <= lat <= y1 and point_in_geojson(lon, lat, p["geo"]):
                 return p["name"]
         return None
+
+    def hospital(self, lat, lon):
+        """Najbliższy szpital z SOR (emergency=yes w OSM) i najbliższy szpital w ogóle (do ~50 km)."""
+        best = {}
+        gy, gx = int(lat * 2), int(lon * 2)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for h in self.hosp.get((gy + dy, gx + dx), []):
+                    d = haversine(lat, lon, h[0], h[1])
+                    for key in (("sor", "any") if h[3] else ("any",)):
+                        if d < 50 and (key not in best or d < best[key][0]):
+                            best[key] = (d, h)
+        out = {}
+        for key, (d, h) in best.items():
+            out[key] = {"n": h[2], "d": round(d, 1), "lat": h[0], "lon": h[1]}
+        if "sor" in out and "any" in out and out["any"]["n"] == out["sor"]["n"]:
+            del out["any"]
+        return out
 
     def drone(self, lat, lon):
         park = self.park(lat, lon)
@@ -335,6 +356,7 @@ def build(master, ref_raw, state):
             "vibes": vibes_of(s, year),
             "warn": warnings_of(s, legal),
             "drone": drone,
+            "er": ref.hospital(s["lat"], s["lon"]),
             "area": s.get("area", 0),
             "first": s.get("first", initial),
             "src": s.get("src", "osm"),

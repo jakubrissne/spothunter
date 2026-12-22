@@ -758,6 +758,7 @@ function detailHTML(r, d){
   <div class="sec"><h2>Bezpieczeństwo <span class="badge lv${r[R.RISK]}">${RISK_TXT[r[R.RISK]]}</span></h2>
     ${(d.warn||[]).length?`<ul class="warn">${d.warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:'<p class="mute">Brak szczególnych ostrzeżeń w danych. Zawsze zrób rekonesans za dnia.</p>'}
     ${c.group==='urbex'?'<p class="mute">Urbex: nigdy sam, czołówka, rękawice, mocne buty. Ochrona każe wyjść? Wychodzisz.</p>':''}
+    ${erHTML(d.er)}
   </div>
 
   <div class="sec"><h2>Dron <span class="badge lv${d.drone?.lvl===3?3:d.drone?.lvl===2?2:0}">${d.drone?.lvl===3?'zakaz':d.drone?.lvl===2?'strefa':'sprawdź'}</span></h2>
@@ -823,6 +824,14 @@ function whoToAsk(r, d, c){
   if(id==='stadium' || id==='parking_ms' || id==='skyscraper') tips.push(['Obiekt ma zarządcę – kontakt zwykle na tablicy przy wejściu lub na stronie obiektu (dział marketingu / PR).', [A(g((name||c.label)+' '+town+' zarządca kontakt'), 'Zarządca – kontakt')]]);
   if(!tips.length) return '';
   return `<h3 style="margin-top:12px">Kogo zapytać o zgodę</h3>${tips.map(([t, l])=>`<p class="mute">${esc(t)}</p>${l.length?`<div class="links">${l.join('')}</div>`:''}`).join('')}`;
+}
+function erHTML(er){
+  const nav = h => `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}`;
+  const row = (t, h) => `<dt>${t}</dt><dd>${esc(h.n)} · ${fmt1(h.d)} km <a href="${nav(h)}" target="_blank" rel="noopener">trasa</a></dd>`;
+  let h = '<dl class="kv" style="margin-top:10px"><dt>Alarmowy</dt><dd><a href="tel:112"><b>112</b></a></dd>';
+  if(er?.sor) h += row('Najbliższy SOR', er.sor);
+  if(er?.any) h += row(er.sor ? 'Bliżej: szpital' : 'Najbliższy szpital', er.any);
+  return h + '</dl>' + (er?.sor||er?.any ? '<p class="src">Odległość w linii prostej, dane OpenStreetMap – SOR tylko tam, gdzie oznaczono izbę przyjęć. Przed nocką sprawdź, czy szpital ma SOR.</p>' : '');
 }
 function legalExtra(r, k){
   const lat=r[R.LAT], lon=r[R.LON];
