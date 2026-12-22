@@ -30,7 +30,7 @@ C = lambda **kw: kw  # noqa: E731
 
 CATEGORIES = [
     # ---------------- URBEX ----------------
-    C(id="abandoned_amenity", group="urbex", label="Opuszczone szpitale, kina, szkoły i hotele",
+    C(id="abandoned_amenity", group="urbex", label="Opuszczone szpitale, szkoły, kina, hotele i obiekty sportowe",
       match=["abandoned:amenity~^(hospital|clinic|sanatorium|cinema|theatre|school|kindergarten|university|college|community_centre|swimming_pool|prison|fuel|townhall|courthouse|police|fire_station|bus_station|planetarium|casino|nursing_home|monastery|public_bath|events_venue|arts_centre|nightclub|library|social_facility|hotel)$", "disused:amenity~^(hospital|clinic|sanatorium|cinema|theatre|school|kindergarten|university|college|community_centre|swimming_pool|prison|fuel|townhall|courthouse|police|fire_station|bus_station|planetarium|casino|nursing_home|monastery|public_bath|events_venue|arts_centre|nightclub|library|social_facility|hotel)$",
              "abandoned:tourism~^(hotel|motel|hostel|guest_house|camp_site|museum|attraction|theme_park|zoo|chalet)$",
              "disused:tourism~^(hotel|motel|hostel|camp_site|museum|attraction|theme_park|zoo)$",

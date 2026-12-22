@@ -341,6 +341,7 @@ function renderList(){
   const v = $('#view');
   v.innerHTML = `<div class="lhead"><div class="stat"><b>${arr.length.toLocaleString('pl-PL')}</b> ${S.inView?'spotów w widoku mapy':'spotów'} · ${S.filtered.length.toLocaleString('pl-PL')} po filtrach</div>
     <label><input type="checkbox" id="inView" ${S.inView?'checked':''}> tylko w widoku</label>
+    <button class="btn small" id="rnd" title="Losowy dobry spot ze zdjęciem">Losuj</button>
     <select id="sort" aria-label="Sortowanie"><option value="score">Najlepsze</option><option value="dist">Najbliżej</option><option value="new">Najnowsze</option><option value="name">Nazwa A–Z</option></select></div>
     ${arr.length?`<ul class="cards">${arr.slice(0,S.limit).map(cardHTML).join('')}</ul>${arr.length>S.limit?`<button class="btn more" id="more">Pokaż więcej (${(arr.length-S.limit).toLocaleString('pl-PL')})</button>`:''}`
     :`<p class="empty">Brak spotów ${S.inView?'w tym widoku. Oddal mapę albo odznacz „tylko w widoku”.':'dla tych filtrów.'}</p>`}`;
@@ -348,6 +349,11 @@ function renderList(){
   $('#sort').onchange = e => { S.sort=e.target.value; S.limit=60; renderList(); };
   $('#inView').onchange = e => { S.inView=e.target.checked; S.limit=60; renderList(); };
   const m = $('#more'); if(m) m.onclick = () => { S.limit += 80; renderList(); };
+  $('#rnd').onclick = () => {
+    const pool = arr.filter(r => (r[R.FL]&FL.PHOTO) && r[R.SC]>=65 && store.st[r[R.ID]]!=='nope');
+    const src = pool.length ? pool : arr;
+    if(src.length) openSpot(src[Math.floor(Math.random()*src.length)][R.ID], true);
+  };
   bindCards(v);
 }
 function renderNew(){
@@ -652,6 +658,8 @@ function detailHTML(r, d){
     <div class="links"><a href="${L_.gname}" target="_blank" rel="noopener">Google Maps (opinie)</a><a href="${L_.gsearch}" target="_blank" rel="noopener">Google</a><a href="${L_.ig}" target="_blank" rel="noopener">Instagram</a><a href="${L_.tt}" target="_blank" rel="noopener">TikTok</a><a href="${L_.yt}" target="_blank" rel="noopener">YouTube</a><a href="${L_.fb}" target="_blank" rel="noopener">Facebook</a></div>
   </div>
 
+  <div class="sec"><h2>W pobliżu (do 3 km)</h2><p class="mute">Na jeden dzień zdjęciowy: inne spoty blisko tego miejsca.</p><ul class="cards" id="near"></ul></div>
+
   <div class="sec"><h2>Szczegóły i źródła</h2>
     ${tagRows?`<dl class="kv">${tagRows}${d.area?`<dt>Obrys (ok.)</dt><dd>${d.area>=10000?fmt1(d.area/10000)+' ha':d.area.toLocaleString('pl-PL')+' m²'}</dd>`:''}</dl>`:''}
     <div class="links" style="margin-top:10px">${L_.osm?`<a href="${L_.osm}" target="_blank" rel="noopener">OpenStreetMap</a>`:''}<a href="${L_.commons}" target="_blank" rel="noopener">Zdjęcia w okolicy (Commons)</a><a href="${L_.mapillary}" target="_blank" rel="noopener">Mapillary</a>${d.wd?`<a href="https://www.wikidata.org/wiki/${esc(d.wd)}" target="_blank" rel="noopener">Wikidata</a>`:''}${d.img_ext?`<a href="${esc(d.img_ext)}" target="_blank" rel="noopener">Zdjęcie (link z OSM)</a>`:''}</div>
@@ -697,6 +705,11 @@ function bindDetail(r, d){
   const sd = $('#sunDate'); const drawSun = () => renderSun(r, new Date(sd.value+'T12:00:00')); sd.onchange = drawSun; drawSun();
   loadWeather(r);
   $('#dParcel').onclick = () => loadParcel(r);
+  const near = S.filtered.filter(x => x!==r && Math.abs(x[R.LAT]-r[R.LAT])<0.03 && Math.abs(x[R.LON]-r[R.LON])<0.05)
+    .map(x => [x, km(r[R.LAT],r[R.LON],x[R.LAT],x[R.LON])]).filter(([,d]) => d<=3)
+    .sort((a,b) => (b[0][R.SC]-a[0][R.SC]) || a[1]-b[1]).slice(0,6);
+  $('#near').innerHTML = near.length ? near.map(([x])=>cardHTML(x)).join('') : '<li class="mute">Brak innych spotów (przy obecnych filtrach).</li>';
+  bindCards($('#near'));
   if(d.own){
     $('#ownDel').onclick = e => { e.preventDefault(); store.own = store.own.filter(o=>o.id!==id); persist(); buildOwnRows(); applyFilters(); back(); toast('Usunięto'); };
     $('#ownSend').onclick = e => { e.preventDefault(); const o=d.own;

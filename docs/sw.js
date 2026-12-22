@@ -1,6 +1,6 @@
 // SpotHunter service worker: aplikacja działa offline, dane odświeżają się w tle.
-const V = 'sh-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=1', 'app.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
+const V = 'sh-v3';
+const SHELL = ['./', 'index.html', 'style.css?v=3', 'app.js?v=3', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/supercluster@8.0.1/dist/supercluster.min.js', 'https://unpkg.com/suncalc@1.9.0/suncalc.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -8,6 +8,12 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  // strona główna: najpierw sieć (żeby od razu było widać nowe wersje)
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(V).then(ca => ca.put('./', c)); return r; })
+      .catch(() => caches.match('./')));
+    return;
+  }
   // dane spotów: najpierw sieć, w razie braku internetu – kopia
   if (u.origin === location.origin && u.pathname.includes('/data/')) {
     const key = u.origin + u.pathname;
