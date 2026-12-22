@@ -6,17 +6,18 @@ Mapa miejscówek do kręcenia klipów w całej Polsce: urbex, industrial, PRL i 
 
 ## Jak to działa
 
-1. Codziennie (GitHub Actions, `.github/workflows/scan.yml`) skaner pobiera świeży zrzut OpenStreetMap całej Polski z Geofabrik i wyciąga z niego obiekty pasujące do 45 kategorii (`scanner/categories.py`).
-2. Nowe spoty są dopisywane do bazy `data/spots.jsonl` (z datą pierwszego wykrycia), zniknięte oznaczane.
+1. Codziennie (GitHub Actions, `.github/workflows/scan.yml`) skaner pobiera świeży zrzut OpenStreetMap całej Polski z Geofabrik i wyciąga z niego obiekty pasujące do 49 kategorii (`scanner/categories.py`). Działające obiekty (sklep, biuro, teatr w dawnym kinie) nie trafiają do „opuszczonych”, a bloki 10+ pięter i garaże są grupowane w blokowiska i zespoły garaży.
+2. Nowe spoty są dopisywane do bazy `data/spots.jsonl` (z datą pierwszego wykrycia), zniknięte oznaczane, a po 120 dniach usuwane.
 3. Wzbogacanie: Wikidata (zdjęcie, styl, architekt, rok), Wikipedia (opis), Wikimedia Commons (zdjęcia obiektu i z okolicy, z autorem i licencją).
 4. Dla każdego spotu liczona jest ocena „klipowości”, status prawny, ryzyko, ostrzeżenia, strefa dronowa (lotniska, parki narodowe), miejscowość i województwo.
 5. Wynik trafia do `docs/data` i jest serwowany przez GitHub Pages.
 
-W aplikacji (w przeglądarce, na żywo): złota i niebieska godzina (SunCalc), pogoda na 7 dni (Open-Meteo), numer działki i gmina (GUGiK ULDK), adres (Nominatim), linki do Google Maps / Street View / opinii / social mediów, DroneMap.
+W aplikacji (w przeglądarce, na żywo): złota i niebieska godzina oraz księżyc (SunCalc), pogoda na 7 dni (Open-Meteo), numer działki i gmina (GUGiK ULDK), adres (Nominatim), widok satelitarny (Esri), podpowiedź „kogo zapytać o zgodę”, spoty w pobliżu, linki do Google Maps / Street View / opinii / social mediów, DroneMap.
 
 ## Ekipa
 
 - Statusy, oceny, notatki, plany zdjęciowe i własne spoty są zapisywane w przeglądarce. Wymiana: Info → Eksport / Import, plany wysyłasz linkiem.
+- Plan zdjęciowy: układanie najkrótszej trasy, trasa w Google Maps (do 10 punktów) i arkusz zdjęciowy do druku / PDF (adresy, współrzędne, światło i prognoza na dzień zdjęć, kontakty, ostrzeżenia, notatki).
 - Własny spot można zgłosić do wspólnej bazy, a do każdego spotu dodać wspólną opinię (formularze GitHub Issues „Nowy spot” / „Opinia o spocie”, wymaga darmowego konta GitHub; z aplikacji dane wypełniają się same). Skaner dodaje je przy najbliższym przebiegu. Błędne zgłoszenie dostaje etykietę `do-poprawy` – po poprawce usuń etykietę.
 
 ## Uruchomienie lokalnie
