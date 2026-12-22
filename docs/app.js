@@ -51,6 +51,77 @@ function satStyle(lat, lon, z, w, h, n){
   }
   return `background-image:${img.join(',')};background-position:${pos.join(',')};background-size:256px 256px;background-repeat:no-repeat`;
 }
+function figHTML(p, name){
+  const src = p.u || thumb(p.h+'/'+p.f, 500);
+  return `<figure><img loading="lazy" src="${esc(src)}" alt="${esc(name)}">
+      <figcaption>${p.s==='okolica'?`Z okolicy (~${p.d??'?'} m) · `:''}Fot. ${esc(p.a||'autor nieznany')}, ${esc(p.l||'')} · <a href="${esc(commonsPage(p.f))}" target="_blank" rel="noopener">Commons</a></figcaption></figure>`;
+}
+const wpHTML = wp => `<p class="wp">${esc(wp.x)}</p><p class="src">Źródło: <a href="https://pl.wikipedia.org/wiki/${enc(wp.t.replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia – ${esc(wp.t)}</a> (CC BY-SA)</p>`;
+
+// ---------- zdjęcia i opis na żywo (z przeglądarki: Commons, Wikidata, Wikipedia) ----------
+// Skaner w chmurze bywa dławiony przez Wikimedia, więc karta sama dociąga zdjęcia z okolicy i opis.
+const LIVE = new Map();
+const WM = 'https://commons.wikimedia.org/w/api.php?format=json&formatversion=2&origin=*&';
+const IMG_OK = /\.(jpe?g|png|webp)$/i;
+const IMG_BAD = /(\bmap\b|mapa|\bplan\b|herb|logo|coat.of.arms|flag|flaga|diagram|schemat|location|lokalizacja|locator|signature|podpis|tabliczka|scan|skan|dokument|document|\bpdf\b|ikona|icon|qr)/i;
+const plainText = h => (new DOMParser().parseFromString(h||'', 'text/html').body.textContent || '').replace(/\s+/g,' ').trim();
+function wmPhotos(pages, lat, lon){
+  return (pages||[]).filter(p => p.imageinfo?.[0]?.thumburl).map(p => {
+    const ii = p.imageinfo[0], md = ii.extmetadata || {}, c = p.coordinates?.[0];
+    return {f: p.title.replace(/^File:/,''), u: ii.thumburl, a: plainText(md.Artist?.value).slice(0,80), l: plainText(md.LicenseShortName?.value),
+            d: c ? Math.round(km(lat, lon, c.lat, c.lon)*1000) : null};
+  }).filter(p => IMG_OK.test(p.f) && !IMG_BAD.test(p.f));
+}
+function liveEnrich(r, d){
+  const id = r[R.ID];
+  if(LIVE.has(id)) return LIVE.get(id);
+  const pr = (async () => {
+    const lat = r[R.LAT], lon = r[R.LON], out = {photos: [], wp: null};
+    let wpTitle = d.wpt || '';
+    const wd = /^Q\d+$/.test(d.wd||'') ? d.wd : '';
+    const jobs = [];
+    if(wd) jobs.push((async () => {
+      const j = await fetchJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${wd}&props=claims|sitelinks&sitefilter=plwiki&format=json&formatversion=2&origin=*`);
+      const e = j.entities?.[wd], f = e?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+      if(!wpTitle && e?.sitelinks?.plwiki?.title) wpTitle = e.sitelinks.plwiki.title;
+      if(f){
+        const k = await fetchJSON(WM+'action=query&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=500&iiextmetadatafilter=Artist|LicenseShortName&titles='+enc('File:'+f));
+        out.photos.unshift(...wmPhotos(k.query?.pages, lat, lon).map(p => ({...p, s:'wd'})));
+      }
+    })().catch(() => {}));
+    const rad = Math.round(Math.min(400, Math.max(120, Math.sqrt(d.area||0)/2 + 80)));
+    jobs.push(fetchJSON(WM+`action=query&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=${rad}&ggsnamespace=6&ggslimit=20&prop=imageinfo|coordinates&iiprop=url|extmetadata&iiurlwidth=500&iiextmetadatafilter=Artist|LicenseShortName`)
+      .then(j => { out.photos.push(...wmPhotos(j.query?.pages, lat, lon).map(p => ({...p, s:'okolica'})).sort((a,b) => (a.d??1e9)-(b.d??1e9)).slice(0,10)); })
+      .catch(() => {}));
+    await Promise.all(jobs);
+    if(wpTitle && !d.wp?.x){
+      try{
+        const j = await fetchJSON(`https://pl.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=5&redirects=1&format=json&formatversion=2&origin=*&titles=${enc(wpTitle)}`);
+        const p = j.query?.pages?.[0];
+        if(p?.extract) out.wp = {t: p.title, x: p.extract};
+      }catch{}
+    }
+    return out;
+  })();
+  LIVE.set(id, pr);
+  return pr;
+}
+function applyLive(r, d, live, upd){
+  if(S.cur !== r[R.ID] || !$('#gal')) return;
+  const key = f => f.replace(/_/g,' ');
+  const have = new Set((d.photos||[]).map(p => key(p.f)));
+  const add = live.photos.filter(p => !have.has(key(p.f)) && have.add(key(p.f)));
+  const name = r[R.NAME] || 'Bez nazwy';
+  if(add.length){
+    const g = $('#gal'), atStart = g.scrollLeft < 5;
+    g.querySelector('.satfig').insertAdjacentHTML('beforebegin', add.map(p => figHTML(p, name)).join(''));
+    if(atStart) g.scrollLeft = 0;  // przeglądarka trzyma widoczny slajd (satelitę) – wracamy do pierwszego zdjęcia
+    $('#galLinks').hidden = true;
+  }
+  $('#satcap').textContent = 'Widok z satelity · Esri, Maxar, Earthstar Geographics' + ((d.photos||[]).length || add.length ? '' : ' · brak zdjęć w wolnych źródłach');
+  upd();
+  if(live.wp && !d.wp?.x){ $('#wpBox').innerHTML = wpHTML(live.wp); $('#secDesc').hidden = false; }
+}
 const commonsPage = f => 'https://commons.wikimedia.org/wiki/File:'+enc(f.replace(/ /g,'_'));
 
 // ---------- stan ----------
@@ -717,13 +788,11 @@ function detailHTML(r, d){
   const voiv = r[R.VOIV]>=0 ? S.meta.voiv[r[R.VOIV]] : '';
   const photos = d.photos || [];
   const st = store.st[r[R.ID]];
-  const nslides = photos.length + 1;
-  const gal = `<div class="gal" id="gal">${photos.map(p=>`<figure><img loading="lazy" src="${esc(thumb(p.h+'/'+p.f, 500))}" alt="${esc(name)}">
-      <figcaption>${p.s==='okolica'?`Z okolicy (~${p.d??'?'} m) · `:''}Fot. ${esc(p.a||'autor nieznany')}, ${esc(p.l||'')} · <a href="${esc(commonsPage(p.f))}" target="_blank" rel="noopener">Commons</a></figcaption></figure>`).join('')}
-      <figure class="satfig"><div class="satimg" id="satimg"></div><i class="cross"></i><figcaption>Widok z satelity · Esri, Maxar, Earthstar Geographics${photos.length?'':' · brak zdjęć w wolnych źródłach'}</figcaption></figure></div>
-      <div class="galnav">${nslides>1?'<button id="gPrev" aria-label="Poprzednie zdjęcie">‹</button>':''}<span id="gNum">${nslides>1?'1 / '+nslides:''}</span>
-      ${photos.length?'':`<span class="links"><a href="${L_.sv}" target="_blank" rel="noopener">Street View</a><a href="${L_.gimg}" target="_blank" rel="noopener">Google Grafika</a><a href="${L_.gname}" target="_blank" rel="noopener">Zdjęcia w Google Maps</a></span>`}
-      ${nslides>1?'<button id="gNext" aria-label="Następne zdjęcie">›</button>':''}</div>`;
+  const gal = `<div class="gal" id="gal">${photos.map(p=>figHTML(p, name)).join('')}
+      <figure class="satfig"><div class="satimg" id="satimg"></div><i class="cross"></i><figcaption id="satcap">Widok z satelity · Esri, Maxar, Earthstar Geographics${photos.length?'':' · szukam zdjęć…'}</figcaption></figure></div>
+      <div class="galnav"><button id="gPrev" aria-label="Poprzednie zdjęcie" hidden>‹</button><span id="gNum"></span>
+      <span class="links" id="galLinks" ${photos.length?'hidden':''}><a href="${L_.sv}" target="_blank" rel="noopener">Street View</a><a href="${L_.gimg}" target="_blank" rel="noopener">Google Grafika</a><a href="${L_.gname}" target="_blank" rel="noopener">Zdjęcia w Google Maps</a></span>
+      <button id="gNext" aria-label="Następne zdjęcie" hidden>›</button></div>`;
   const tagRows = Object.entries(d.tags||{}).filter(([k])=>TAGNAMES[k]).map(([k,v])=>`<dt>${esc(TAGNAMES[k])}</dt><dd>${esc(v)}</dd>`).join('');
   const contacts = (d.contacts||[]).map(([k,v]) => {
     if(k==='tel') return `<dt>Telefon</dt><dd><a href="tel:${esc(v.replace(/\s/g,''))}">${esc(v)}</a></dd>`;
@@ -755,13 +824,13 @@ function detailHTML(r, d){
     ${own?`<div class="links" style="margin-top:8px"><a href="#" id="ownSend">Zgłoś do wspólnej bazy (GitHub)</a><a href="#" id="ownDel">Usuń mój spot</a></div>`:''}
   </div>
 
-  ${(d.wp?.x || d.desc || own?.note) ? `<div class="sec"><h2>Opis</h2>
+  <div class="sec" id="secDesc" ${(d.wp?.x || d.desc || own?.note || d.alt?.length || d.style?.length || d.arch?.length)?'':'hidden'}><h2>Opis</h2>
     ${own?.note?`<p>${esc(own.note)}</p>`:''}
-    ${d.wp?.x?`<p class="wp">${esc(d.wp.x)}</p><p class="src">Źródło: <a href="https://pl.wikipedia.org/wiki/${enc(d.wp.t.replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia – ${esc(d.wp.t)}</a> (CC BY-SA)</p>`:''}
+    <div id="wpBox">${d.wp?.x?wpHTML(d.wp):''}</div>
     ${d.desc && d.desc!==d.wp?.x?`<p>${esc(d.desc)}</p>`:''}
     ${d.alt?.length?`<p class="mute">Inne nazwy: ${esc(d.alt.join(', '))}</p>`:''}
     ${d.style?.length?`<p class="mute">Styl: ${esc(d.style.join(', '))}</p>`:''}${d.arch?.length?`<p class="mute">Architekt: ${esc(d.arch.join(', '))}</p>`:''}
-  </div>`:''}
+  </div>
 
   <div class="sec"><h2>Legalność i zgody <span class="badge lv${[0,1,2,3,1][r[R.LEGAL]]}">${esc(legal.t)}</span></h2>
     <p>${esc(legal.d)}</p>
@@ -876,12 +945,14 @@ function bindDetail(r, d){
   const gal = $('#gal');
   const si = $('#satimg');
   if(si){ const big = (d.area||0) > 20000; si.setAttribute('style', satStyle(r[R.LAT], r[R.LON], big?17:18, gal.clientWidth, 250, 3)); }
-  if(gal && $('#gNext')){
-    const n = gal.children.length; const cur = () => Math.round(gal.scrollLeft / gal.clientWidth);
-    const go = i => gal.scrollTo({left: Math.max(0,Math.min(n-1,i))*gal.clientWidth, behavior:'smooth'});
+  if(gal){
+    const n = () => gal.children.length, cur = () => Math.round(gal.scrollLeft / gal.clientWidth);
+    const go = i => gal.scrollTo({left: Math.max(0,Math.min(n()-1,i))*gal.clientWidth, behavior:'smooth'});
+    const upd = () => { const N = n(); $('#gNum').textContent = N>1 ? (cur()+1)+' / '+N : ''; $('#gPrev').hidden = $('#gNext').hidden = N<=1; };
     $('#gNext').onclick = () => go(cur()+1); $('#gPrev').onclick = () => go(cur()-1);
-    gal.onscroll = () => { $('#gNum').textContent = (cur()+1)+' / '+n; };
+    gal.onscroll = upd; upd();
     gal.tabIndex = 0; gal.onkeydown = e => { if(e.key==='ArrowRight') go(cur()+1); if(e.key==='ArrowLeft') go(cur()-1); };
+    if(!d.own) liveEnrich(r, d).then(live => applyLive(r, d, live, upd));
   }
   const sd = $('#sunDate'); const drawSun = () => renderSun(r, new Date(sd.value+'T12:00:00')); sd.onchange = drawSun; drawSun();
   loadWeather(r);

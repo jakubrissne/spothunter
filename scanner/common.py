@@ -26,6 +26,15 @@ class RateLimited(Exception):
     """Serwer każe zwolnić – przerywamy etap i wracamy przy następnym skanie."""
 
 
+# do kiedy wolno czekać na serwery (ustawia wzbogacanie; None = bez czekania na długie Retry-After)
+DEADLINE = [None]
+_strikes = {}  # kolejne 429 z rzędu na danym serwerze
+
+
+def can_wait(sec):
+    return DEADLINE[0] is not None and time.time() + sec < DEADLINE[0]
+
+
 def _suffix(url):
     host = urllib.parse.urlparse(url).hostname or ""
     return next((sfx for sfx in THROTTLE if host.endswith(sfx)), None)
@@ -51,7 +60,9 @@ def http(url, data=None, timeout=120, tries=4, accept="application/json", pause=
         try:
             req = urllib.request.Request(url, data=body, headers={"User-Agent": UA, "Accept": accept})
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
+                out = r.read()
+                _strikes[_suffix(url)] = 0
+                return out
         except urllib.error.HTTPError as e:
             last = e
             if e.code in (400, 404):
@@ -62,7 +73,9 @@ def http(url, data=None, timeout=120, tries=4, accept="application/json", pause=
                 sfx = _suffix(url)
                 if sfx:
                     THROTTLE[sfx] = min(8.0, THROTTLE[sfx] * 1.6)
-                if wait > 20 or i >= 1:
+                _strikes[sfx] = _strikes.get(sfx, 0) + 1
+                # szanujemy Retry-After: czekamy (do 2 min, w ramach budżetu); po 3 odmowach z rzędu kończymy etap
+                if _strikes[sfx] > 3 or wait > 120 or not (wait <= 20 or can_wait(wait)):
                     raise RateLimited(f"{url[:60]} (Retry-After {ra})") from e
             log(f"  HTTP {e.code} {url[:70]} – ponawiam za {wait:.0f}s")
             time.sleep(wait)

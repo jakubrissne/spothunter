@@ -207,6 +207,8 @@ def enrich(master, budget_min, geo_limit):
     from build import score_spot
     from common import RateLimited
     t_end = time.time() + budget_min * 60
+    import common
+    common.DEADLINE[0] = t_end
     live = sorted((s for s in master.values() if not s.get("gone")), key=lambda s: -score_spot(s))
     stats = {"wd": 0, "wp": 0, "direct": 0, "cat": 0, "geo": 0, "photos": 0, "stopped": []}
     enr = lambda s: s.setdefault("enr", {})  # noqa: E731

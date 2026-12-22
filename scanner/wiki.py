@@ -2,9 +2,10 @@
 import hashlib
 import html
 import re
+import time
 import urllib.parse
 
-from common import get_json
+from common import can_wait, get_json
 
 WD_API = "https://www.wikidata.org/w/api.php"
 PLWIKI_API = "https://pl.wikipedia.org/w/api.php"
@@ -22,10 +23,17 @@ class ApiError(Exception):
 
 def q(api, **params):
     params.update(format="json", formatversion="2", maxlag="5")
-    d = get_json(api + "?" + urllib.parse.urlencode(params), timeout=60)
-    if isinstance(d, dict) and d.get("error"):
-        raise ApiError(d["error"].get("code", "error"))
-    return d
+    for i in range(6):
+        d = get_json(api + "?" + urllib.parse.urlencode(params), timeout=60)
+        if isinstance(d, dict) and d.get("error"):
+            code = d["error"].get("code", "error")
+            # maxlag = serwery Wikidata/Wikipedii mają opóźnienie replikacji: poczekaj i ponów (zalecenie MediaWiki)
+            if code == "maxlag" and i < 5 and can_wait(10):
+                time.sleep(5 + 5 * i)
+                continue
+            raise ApiError(code)
+        return d
+    raise ApiError("maxlag")
 
 
 def file_hash(name):
