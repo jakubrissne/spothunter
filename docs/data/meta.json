@@ -1,0 +1,844 @@
+{
+ "cats": [
+  {
+   "group": "urbex",
+   "id": "abandoned_amenity",
+   "label": "Opuszczone szpitale, szkoły, kina, hotele i obiekty sportowe",
+   "legal": "private",
+   "n": 92,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "urbex",
+    "mrok",
+    "pusto",
+    "retro"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "abandoned_industry",
+   "label": "Opuszczone fabryki i zakłady",
+   "legal": "private",
+   "n": 168,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "urbex",
+    "industrial",
+    "beton",
+    "cegła",
+    "mrok"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "abandoned_airfield",
+   "label": "Opuszczone lotniska i hangary",
+   "legal": "private",
+   "n": 3,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "urbex",
+    "przestrzeń",
+    "beton",
+    "pusto"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "abandoned_rail",
+   "label": "Opuszczone dworce i obiekty kolejowe",
+   "legal": "private",
+   "n": 61,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "urbex",
+    "kolej",
+    "retro",
+    "mrok"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "abandoned_building",
+   "label": "Opuszczone budynki",
+   "legal": "private",
+   "n": 588,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "urbex",
+    "ruina",
+    "mrok",
+    "pusto"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "ruins",
+   "label": "Ruiny",
+   "legal": "private",
+   "n": 460,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "ruina",
+    "cegła",
+    "klimat"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "bunkers",
+   "label": "Bunkry i schrony",
+   "legal": "restricted",
+   "n": 213,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "beton",
+    "mrok",
+    "militarny",
+    "podziemia"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "forts",
+   "label": "Forty i twierdze",
+   "legal": "heritage",
+   "n": 75,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "cegła",
+    "mrok",
+    "militarny",
+    "podziemia",
+    "klimat"
+   ]
+  },
+  {
+   "group": "urbex",
+   "id": "mines",
+   "label": "Kopalnie, sztolnie i szyby",
+   "legal": "restricted",
+   "n": 42,
+   "paid": false,
+   "risk": 3,
+   "vibes": [
+    "podziemia",
+    "industrial",
+    "mrok"
+   ]
+  },
+  {
+   "group": "industrial",
+   "id": "cooling_tower",
+   "label": "Chłodnie kominowe i elektrownie",
+   "legal": "restricted",
+   "n": 4,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "industrial",
+    "skala",
+    "beton",
+    "dystopia"
+   ]
+  },
+  {
+   "group": "industrial",
+   "id": "gasometer",
+   "label": "Gazometry i zbiorniki",
+   "legal": "private",
+   "n": 27,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "industrial",
+    "cegła",
+    "skala"
+   ]
+  },
+  {
+   "group": "industrial",
+   "id": "water_tower",
+   "label": "Wieże ciśnień",
+   "legal": "private",
+   "n": 55,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "industrial",
+    "cegła",
+    "wysokość"
+   ]
+  },
+  {
+   "group": "industrial",
+   "id": "cranes",
+   "label": "Stocznie, porty i dźwigi",
+   "legal": "restricted",
+   "n": 1,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "industrial",
+    "stal",
+    "woda",
+    "skala"
+   ]
+  },
+  {
+   "group": "industrial",
+   "id": "dam",
+   "label": "Zapory, śluzy i jazy",
+   "legal": "restricted",
+   "n": 22,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "beton",
+    "woda",
+    "skala",
+    "industrial"
+   ]
+  },
+  {
+   "group": "industrial",
+   "id": "quarry",
+   "label": "Kamieniołomy, wyrobiska i hałdy",
+   "legal": "private",
+   "n": 103,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "skały",
+    "przestrzeń",
+    "pustkowie",
+    "dystopia"
+   ]
+  },
+  {
+   "group": "industrial",
+   "id": "industrial_heritage",
+   "label": "Zabytki przemysłu i dawne zakłady",
+   "legal": "private",
+   "n": 94,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "industrial",
+    "cegła",
+    "retro"
+   ]
+  },
+  {
+   "group": "arch",
+   "id": "brutalism",
+   "label": "Brutalizm, modernizm, socrealizm",
+   "legal": "public",
+   "n": 2,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "beton",
+    "PRL",
+    "geometria",
+    "miasto"
+   ]
+  },
+  {
+   "group": "arch",
+   "id": "blocks",
+   "label": "Bloki i wieżowce mieszkalne (10+ pięter)",
+   "legal": "private",
+   "n": 549,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "PRL",
+    "blokowisko",
+    "beton",
+    "ulica",
+    "miasto"
+   ]
+  },
+  {
+   "group": "arch",
+   "id": "subway",
+   "label": "Stacje metra",
+   "legal": "restricted",
+   "n": 38,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "miasto",
+    "podziemia",
+    "neon",
+    "geometria"
+   ]
+  },
+  {
+   "group": "arch",
+   "id": "stadium",
+   "label": "Stadiony i areny",
+   "legal": "business",
+   "n": 84,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "skala",
+    "beton",
+    "sport"
+   ]
+  },
+  {
+   "group": "views",
+   "id": "skyscraper",
+   "label": "Wieżowce i wysokie budynki",
+   "legal": "private",
+   "n": 60,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "wysokość",
+    "miasto",
+    "skyline",
+    "noc"
+   ]
+  },
+  {
+   "group": "views",
+   "id": "parking_ms",
+   "label": "Parkingi wielopoziomowe i dachowe",
+   "legal": "private",
+   "n": 130,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "beton",
+    "miasto",
+    "noc",
+    "auta",
+    "wysokość"
+   ]
+  },
+  {
+   "group": "views",
+   "id": "observation_tower",
+   "label": "Wieże i tarasy widokowe",
+   "legal": "public",
+   "n": 64,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "wysokość",
+    "panorama"
+   ]
+  },
+  {
+   "group": "views",
+   "id": "lighthouse",
+   "label": "Latarnie morskie",
+   "legal": "heritage",
+   "n": 0,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "morze",
+    "wysokość",
+    "klimat"
+   ]
+  },
+  {
+   "group": "views",
+   "id": "viewpoint",
+   "label": "Punkty widokowe",
+   "legal": "public",
+   "n": 324,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "panorama",
+    "natura",
+    "przestrzeń"
+   ]
+  },
+  {
+   "group": "street",
+   "id": "mural",
+   "label": "Murale, graffiti i street art",
+   "legal": "public",
+   "n": 303,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "graffiti",
+    "ulica",
+    "kolor",
+    "miasto"
+   ]
+  },
+  {
+   "group": "street",
+   "id": "skatepark",
+   "label": "Skateparki",
+   "legal": "public",
+   "n": 163,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "ulica",
+    "beton",
+    "sport",
+    "graffiti"
+   ]
+  },
+  {
+   "group": "street",
+   "id": "tunnel",
+   "label": "Tunele i przejścia podziemne",
+   "legal": "public",
+   "n": 161,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "podziemia",
+    "mrok",
+    "beton",
+    "echo"
+   ]
+  },
+  {
+   "group": "street",
+   "id": "bridge",
+   "label": "Mosty i wiadukty",
+   "legal": "public",
+   "n": 115,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "stal",
+    "beton",
+    "miasto",
+    "geometria"
+   ]
+  },
+  {
+   "group": "street",
+   "id": "garages",
+   "label": "Garaże, blaszaki i zaplecza",
+   "legal": "private",
+   "n": 518,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "PRL",
+    "ulica",
+    "auta",
+    "beton",
+    "blokowisko"
+   ]
+  },
+  {
+   "group": "street",
+   "id": "marketplace",
+   "label": "Bazary i targowiska",
+   "legal": "business",
+   "n": 166,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "ulica",
+    "ludzie",
+    "PRL",
+    "kolor"
+   ]
+  },
+  {
+   "group": "rail",
+   "id": "vehicles",
+   "label": "Pojazdy, samoloty, czołgi i wraki",
+   "legal": "public",
+   "n": 231,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "retro",
+    "stal",
+    "rekwizyt"
+   ]
+  },
+  {
+   "group": "rail",
+   "id": "rail_heritage",
+   "label": "Zabytkowe dworce, lokomotywownie i skanseny",
+   "legal": "heritage",
+   "n": 16,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "kolej",
+    "retro",
+    "cegła"
+   ]
+  },
+  {
+   "group": "heritage",
+   "id": "castle",
+   "label": "Zamki i ruiny zamków",
+   "legal": "heritage",
+   "n": 13,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "średniowiecze",
+    "kamień",
+    "klimat",
+    "mrok"
+   ]
+  },
+  {
+   "group": "heritage",
+   "id": "palace",
+   "label": "Pałace i dwory",
+   "legal": "heritage",
+   "n": 400,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "luksus",
+    "klasyka",
+    "klimat"
+   ]
+  },
+  {
+   "group": "nature",
+   "id": "flooded_quarry",
+   "label": "Zalane kamieniołomy i wyrobiska",
+   "legal": "private",
+   "n": 0,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "woda",
+    "skały",
+    "turkus",
+    "natura"
+   ]
+  },
+  {
+   "group": "nature",
+   "id": "cave",
+   "label": "Jaskinie",
+   "legal": "public",
+   "n": 6,
+   "paid": false,
+   "risk": 2,
+   "vibes": [
+    "podziemia",
+    "mrok",
+    "skały",
+    "natura"
+   ]
+  },
+  {
+   "group": "nature",
+   "id": "sand",
+   "label": "Wydmy i pustynie",
+   "legal": "public",
+   "n": 59,
+   "paid": false,
+   "risk": 0,
+   "vibes": [
+    "pustkowie",
+    "przestrzeń",
+    "natura"
+   ]
+  },
+  {
+   "group": "nature",
+   "id": "rocks",
+   "label": "Skały, klify i wąwozy",
+   "legal": "public",
+   "n": 25,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "skały",
+    "natura",
+    "surowo"
+   ]
+  },
+  {
+   "group": "nature",
+   "id": "waterfall",
+   "label": "Wodospady",
+   "legal": "public",
+   "n": 19,
+   "paid": false,
+   "risk": 1,
+   "vibes": [
+    "woda",
+    "natura"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "studio",
+   "label": "Studia (foto, film, nagrania) i wnętrza do wynajęcia",
+   "legal": "business",
+   "n": 75,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "wnętrze",
+    "światło",
+    "studio"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "photo_studio",
+   "label": "Studia fotograficzne",
+   "legal": "business",
+   "n": 122,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "wnętrze",
+    "światło",
+    "studio"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "nightclub",
+   "label": "Kluby i miejsca nocne",
+   "legal": "business",
+   "n": 82,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "noc",
+    "neon",
+    "impreza",
+    "wnętrze"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "events_venue",
+   "label": "Sale eventowe, kina, teatry i centra kultury",
+   "legal": "business",
+   "n": 580,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "wnętrze",
+    "scena",
+    "przestrzeń"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "motorsport",
+   "label": "Tory, kartingi i miejscówki moto",
+   "legal": "business",
+   "n": 58,
+   "paid": true,
+   "risk": 1,
+   "vibes": [
+    "auta",
+    "prędkość",
+    "asfalt"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "boxing",
+   "label": "Kluby bokserskie i sztuki walki",
+   "legal": "business",
+   "n": 15,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "sport",
+    "mrok",
+    "wnętrze",
+    "ulica"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "leisure_paid",
+   "label": "Kręgielnie, salony gier, bilard",
+   "legal": "business",
+   "n": 90,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "neon",
+    "retro",
+    "wnętrze",
+    "noc"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "hotel_lux",
+   "label": "Hotele 4–5★ i apartamenty (wnętrza)",
+   "legal": "business",
+   "n": 40,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "luksus",
+    "wnętrze",
+    "noc",
+    "miasto"
+   ]
+  },
+  {
+   "group": "paid",
+   "id": "motel",
+   "label": "Motele, retro hotele i baseny",
+   "legal": "business",
+   "n": 119,
+   "paid": true,
+   "risk": 0,
+   "vibes": [
+    "retro",
+    "noc",
+    "woda"
+   ]
+  }
+ ],
+ "gen": "2026-12-22T01:52+00:00",
+ "groups": [
+  {
+   "color": "#ff4d2e",
+   "id": "urbex",
+   "name": "Urbex i opuszczone"
+  },
+  {
+   "color": "#ffb020",
+   "id": "industrial",
+   "name": "Industrial"
+  },
+  {
+   "color": "#b48cff",
+   "id": "arch",
+   "name": "Architektura i PRL"
+  },
+  {
+   "color": "#3ec7ff",
+   "id": "views",
+   "name": "Dachy i widoki"
+  },
+  {
+   "color": "#ff3d9a",
+   "id": "street",
+   "name": "Ulica i miasto"
+  },
+  {
+   "color": "#9be15d",
+   "id": "rail",
+   "name": "Kolej i pojazdy"
+  },
+  {
+   "color": "#e8c48a",
+   "id": "heritage",
+   "name": "Zamki, pałace, dwory"
+  },
+  {
+   "color": "#2fd39a",
+   "id": "nature",
+   "name": "Natura"
+  },
+  {
+   "color": "#f2f2f2",
+   "id": "paid",
+   "name": "Płatne i do wynajęcia"
+  }
+ ],
+ "history": [
+  {
+   "gone": 0,
+   "new": 5335,
+   "photos": 131,
+   "t": "2026-12-22T01:32+00:00",
+   "total": 5335
+  },
+  {
+   "gone": 0,
+   "new": 3668,
+   "photos": 0,
+   "t": "2026-12-22T01:48+00:00",
+   "total": 9003
+  }
+ ],
+ "initial": "2026-12-22",
+ "last_scan": "2026-12-22T01:48+00:00",
+ "legal": {
+  "business": {
+   "d": "Działający obiekt – skontaktuj się z właścicielem, zapytaj o wynajem i cenę za godzinę/dzień.",
+   "t": "Lokal / firma"
+  },
+  "heritage": {
+   "d": "Obiekt zarządzany (muzeum, gmina, fundacja). Na komercyjne nagrania zwykle potrzebna zgoda zarządcy i często opłata. Zapytaj mailowo – często się zgadzają.",
+   "t": "Zabytek / zarządca"
+  },
+  "private": {
+   "d": "Właściciel prywatny lub firma. Wejście na ogrodzony teren bez zgody to naruszenie prawa (art. 193 KK – ogrodzony teren). Najlepiej ustalić właściciela (działka → gmina/starostwo) i zapytać.",
+   "t": "Teren prywatny"
+  },
+  "public": {
+   "d": "Miejsce publiczne. Kręcenie z ręki zwykle bez zgody. Przy większej ekipie, statywach, blokowaniu chodnika lub jezdni potrzebne zezwolenie zarządcy terenu (w Warszawie: ZDM / ZTP / dzielnica).",
+   "t": "Ogólnodostępne"
+  },
+  "restricted": {
+   "d": "Teren wojskowy, kolejowy, przemysłowy lub kopalniany. Wstęp tylko za zgodą zarządcy. Niektórych obiektów nie wolno filmować bez zezwolenia.",
+   "t": "Teren zamknięty / chroniony"
+  }
+ },
+ "legal_order": [
+  "public",
+  "heritage",
+  "private",
+  "restricted",
+  "business"
+ ],
+ "new30": 0,
+ "new7": 0,
+ "risk": {
+  "0": "Niskie ryzyko",
+  "1": "Uważaj",
+  "2": "Podwyższone ryzyko",
+  "3": "Niebezpieczne"
+ },
+ "total": 6635,
+ "voiv": [
+  "dolnośląskie",
+  "kujawsko-pomorskie",
+  "lubelskie",
+  "lubuskie",
+  "łódzkie",
+  "małopolskie",
+  "mazowieckie",
+  "opolskie",
+  "podkarpackie",
+  "podlaskie",
+  "pomorskie",
+  "śląskie",
+  "świętokrzyskie",
+  "warmińsko-mazurskie",
+  "wielkopolskie",
+  "zachodniopomorskie"
+ ]
+}

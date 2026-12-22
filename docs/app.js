@@ -412,6 +412,71 @@ function boardShare(bd){
   const b64 = btoa(unescape(enc(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return location.origin + location.pathname + '#b/' + b64;
 }
+function pathKm(arr){ let t=0; for(let i=1;i<arr.length;i++) t+=km(arr[i-1][R.LAT],arr[i-1][R.LON],arr[i][R.LAT],arr[i][R.LON]); return t; }
+// najbliższy sąsiad + 2-opt (trasa otwarta; start = moja lokalizacja albo pierwszy spot)
+function optimizeOrder(pts, me){
+  const D = (a,b) => km(a[R.LAT],a[R.LON],b[R.LAT],b[R.LON]);
+  const rem = pts.slice(), route = [];
+  if(!me) route.push(rem.shift());
+  while(rem.length){
+    const last = route[route.length-1];
+    let bi = 0, bd = Infinity;
+    rem.forEach((p,i) => { const d = last ? D(last,p) : km(me[0],me[1],p[R.LAT],p[R.LON]); if(d<bd){ bd=d; bi=i; } });
+    route.push(rem.splice(bi,1)[0]);
+  }
+  for(let it=0, imp=true; imp && it<60; it++){
+    imp = false;
+    for(let i=0;i<route.length-2;i++) for(let j=i+2;j<route.length;j++){
+      const a=route[i], b=route[i+1], c=route[j], d=route[j+1];
+      if(D(a,c) + (d?D(b,d):0) < D(a,b) + (d?D(c,d):0) - 1e-9){ route.splice(i+1, j-i, ...route.slice(i+1, j+1).reverse()); imp = true; }
+    }
+  }
+  return route;
+}
+// arkusz zdjęciowy: osobne okno do druku / zapisu PDF
+async function callSheet(bd, arr){
+  const w = window.open('', '_blank');
+  if(!w){ toast('Przeglądarka zablokowała nowe okno'); return; }
+  w.document.write('<p style="font:16px sans-serif">Przygotowuję arkusz…</p>');
+  const date = bd.date ? new Date(bd.date+'T12:00:00') : new Date();
+  const dIso = localISO(date);
+  const dets = await Promise.all(arr.map(getDetail));
+  const wx = await Promise.all(arr.map(async r => {
+    try{
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${r[R.LAT]}&longitude=${r[R.LON]}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FWarsaw&forecast_days=16`;
+      const d = (await (await fetch(u)).json()).daily; const i = d.time.indexOf(dIso);
+      return i<0 ? '' : `${WMO(d.weather_code[i])}, ${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}°C, deszcz ${d.precipitation_probability_max[i]??0}%, wiatr ${Math.round(d.wind_speed_10m_max[i])} km/h`;
+    }catch{ return ''; }
+  }));
+  const rows = arr.map((r, i) => {
+    const d = dets[i], c = S.catByIdx[r[R.CAT]], t = SunCalc.getTimes(date, r[R.LAT], r[R.LON]);
+    const ll = r[R.LAT].toFixed(6)+', '+r[R.LON].toFixed(6);
+    const legal = S.meta.legal[S.meta.legal_order[r[R.LEGAL]]];
+    const con = (d.contacts||[]).map(([k,v])=>esc(v)).join(' · ');
+    const note = store.notes[r[R.ID]];
+    return `<section><h2>${i+1}. ${esc(r[R.NAME]||c.label)}</h2>
+      <p class="m">${esc(c.label)} · ${esc(r[R.PLACE]||'')}${d.addr?' · '+esc(d.addr):''}</p>
+      <table>
+        <tr><th>Współrzędne</th><td>${ll} · <a href="https://www.google.com/maps/search/?api=1&query=${enc(ll)}">mapa</a></td></tr>
+        <tr><th>Światło</th><td>wschód ${hm(t.sunrise)} · złota ${hm(t.goldenHour)}–${hm(t.sunset)} · zachód ${hm(t.sunset)} · niebieska do ${hm(t.dusk)}</td></tr>
+        ${wx[i]?`<tr><th>Prognoza</th><td>${esc(wx[i])}</td></tr>`:''}
+        <tr><th>Status</th><td>${esc(legal?.t||'')} · ${esc(RISK_TXT[r[R.RISK]]||'')}${d.drone?.txt?' · dron: '+esc(d.drone.txt):''}</td></tr>
+        ${con?`<tr><th>Kontakt</th><td>${con}</td></tr>`:''}
+        ${(d.warn||[]).length?`<tr><th>Uwaga</th><td>${d.warn.map(esc).join(' · ')}</td></tr>`:''}
+        ${note?`<tr><th>Notatka</th><td>${esc(note)}</td></tr>`:''}
+      </table></section>`;
+  }).join('');
+  const total = arr.length>1 ? ` · trasa ok. ${fmt1(pathKm(arr))} km w linii prostej` : '';
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(bd.name)} – arkusz zdjęciowy</title>
+    <style>body{font:13px/1.45 system-ui,sans-serif;color:#111;max-width:820px;margin:24px auto;padding:0 16px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:18px 0 2px}
+    .m{color:#555;margin:0 0 6px}table{border-collapse:collapse;width:100%}th{text-align:left;width:110px;color:#555;font-weight:600;vertical-align:top;padding:2px 8px 2px 0}td{padding:2px 0}
+    section{border-top:1px solid #ccc;padding-top:4px;break-inside:avoid}a{color:#b33b00}.bar{margin:12px 0}button{font:inherit;padding:6px 14px}@media print{.bar{display:none}}</style></head>
+    <body><h1>${esc(bd.name)}</h1><p class="m">Dzień zdjęć: ${date.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${arr.length} spotów${total}</p>
+    <div class="bar"><button onclick="print()">Drukuj / zapisz PDF</button> <a href="${esc(boardRoute(bd))}">Trasa w Google Maps</a></div>
+    ${rows}<p class="m" style="margin-top:20px">SpotHunter · dane: OpenStreetMap, Wikimedia, Open-Meteo. Legalność i dron – orientacyjnie, sprawdź przed zdjęciami.</p></body></html>`);
+  w.document.close();
+}
 function renderBoards(){
   const v = $('#view');
   if(S.board){
@@ -423,9 +488,25 @@ function renderBoards(){
       <label class="mute">Data zdjęć <input type="date" id="bDate" value="${esc(bd.date||'')}"></label>
       <div class="links" style="margin-top:10px">
         ${arr.length?`<a href="${esc(boardRoute(bd))}" target="_blank" rel="noopener">Trasa w Google Maps</a>`:''}
+        ${arr.length>2?'<a href="#" id="bOpt">Ułóż trasę (najkrócej)</a>':''}${arr.length?'<a href="#" id="bSheet">Arkusz zdjęciowy (druk / PDF)</a>':''}
         <a href="#" id="bShow">Pokaż na mapie</a><a href="#" id="bShare">Udostępnij link ekipie</a><a href="#" id="bRen">Zmień nazwę</a><a href="#" id="bDel">Usuń plan</a></div>
+      ${arr.length>1?`<p class="mute">Trasa: ok. ${fmt1(pathKm(arr))} km w linii prostej (drogą zwykle 1,3–1,5×).</p>`:''}
       ${arr.length>10?'<p class="mute">Google Maps przyjmuje do 10 punktów trasy – bierzemy pierwsze 10.</p>':''}</div>
-      ${arr.length?`<ul class="cards">${arr.map(cardHTML).join('')}</ul>`:'<p class="empty">Plan jest pusty. Otwórz spot i kliknij „Do planu”.</p>'}`;
+      ${arr.length?`<ol class="cards bitems">${arr.map(cardHTML).join('')}</ol>`:'<p class="empty">Plan jest pusty. Otwórz spot i kliknij „Do planu”.</p>'}`;
+    v.querySelectorAll('.bitems .card').forEach((el, i) => {
+      const ctl = document.createElement('div'); ctl.className = 'bctl';
+      ctl.innerHTML = `<b>${i+1}</b><button data-mv="-1" aria-label="Wyżej" ${i?'':'disabled'}>↑</button><button data-mv="1" aria-label="Niżej" ${i<arr.length-1?'':'disabled'}>↓</button><button data-rm aria-label="Usuń z planu">✕</button>`;
+      ctl.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if(!b) return;
+        const sid = el.dataset.id, j = bd.spots.indexOf(sid);
+        if(b.hasAttribute('data-rm')) bd.spots.splice(j, 1);
+        else { const k = j + +b.dataset.mv; if(k<0 || k>=bd.spots.length) return; [bd.spots[j], bd.spots[k]] = [bd.spots[k], bd.spots[j]]; }
+        persist(); renderBoards(); };
+      el.prepend(ctl);
+    });
+    if($('#bOpt')) $('#bOpt').onclick = e => { e.preventDefault(); const before = pathKm(arr);
+      const opt = optimizeOrder(arr, S.me); bd.spots = opt.map(r=>r[R.ID]).concat(bd.spots.filter(id=>!S.byId.get(id))); persist(); renderBoards();
+      toast(S.me ? 'Trasa od Twojej lokalizacji' : `Trasa: ${fmt1(before)} → ${fmt1(pathKm(opt))} km`); };
+    if($('#bSheet')) $('#bSheet').onclick = e => { e.preventDefault(); callSheet(bd, arr); };
     $('#bBack').onclick = () => { S.board=null; renderBoards(); };
     $('#bDate').onchange = e => { bd.date = e.target.value; persist(); };
     $('#bShow').onclick = e => { e.preventDefault(); if(!arr.length) return; S.map.fitBounds(arr.map(r=>[r[R.LAT],r[R.LON]]), {padding:[40,40], maxZoom:15}); if(innerWidth<900) setPanel('peek'); };
