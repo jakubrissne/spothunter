@@ -39,6 +39,18 @@ function thumb(ph, w){
   const i=ph.indexOf('/'), h=ph.slice(0,i), f=ph.slice(i+1).replace(/ /g,'_'), e=enc(f);
   return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h}/${e}/${w}px-${e}${/\.(tiff?)$/i.test(f)?'.jpg':''}`;
 }
+// widok z satelity (Esri World Imagery) wyśrodkowany na punkcie – siatka n×n kafelków jako tła CSS
+function satStyle(lat, lon, z, w, h, n){
+  const sc = 2**z, fx = (lon+180)/360*sc, lr = lat*Math.PI/180;
+  const fy = (1 - Math.log(Math.tan(lr) + 1/Math.cos(lr))/Math.PI)/2*sc;
+  const tx0 = n===2 ? Math.floor(fx-0.5) : Math.floor(fx)-1, ty0 = n===2 ? Math.floor(fy-0.5) : Math.floor(fy)-1;
+  const img=[], pos=[];
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++){
+    img.push(`url('${ESRI}World_Imagery/MapServer/tile/${z}/${ty0+j}/${tx0+i}')`);
+    pos.push(`${Math.round(w/2-(fx-tx0-i)*256)}px ${Math.round(h/2-(fy-ty0-j)*256)}px`);
+  }
+  return `background-image:${img.join(',')};background-position:${pos.join(',')};background-size:256px 256px;background-repeat:no-repeat`;
+}
 const commonsPage = f => 'https://commons.wikimedia.org/wiki/File:'+enc(f.replace(/ /g,'_'));
 
 // ---------- stan ----------
@@ -308,7 +320,7 @@ function cardHTML(r){
   const ph = r[R.PH];
   const dist = S.me ? ` · ${fmt1(km(S.me[0],S.me[1],r[R.LAT],r[R.LON]))} km` : '';
   return `<li class="card" tabindex="0" data-id="${esc(r[R.ID])}">
-    <div class="thumb" ${ph?`style="background-image:url('${esc(thumb(ph,330))}')"`:''}><i class="dot" style="background:${g.color}"></i>${ph?'':`<span class="ph">${esc(c.label.split(/[ ,]/)[0])}</span>`}</div>
+    <div class="thumb ${ph?'':'sat'}" style="${ph?`background-image:url('${esc(thumb(ph,330))}')`:satStyle(r[R.LAT],r[R.LON],17,96,72,2)}"><i class="dot" style="background:${g.color}"></i></div>
     <div><h3>${esc(r[R.NAME] || 'Bez nazwy')}</h3>
     <div class="meta">${esc(c.label)}<br>${esc(r[R.PLACE]||'')}${dist}</div>
     <div class="row"><span class="score ${sc>=8?'hi':''}" title="Ocena klipowości">${fmt1(sc)}</span>
@@ -577,10 +589,13 @@ function detailHTML(r, d){
   const voiv = r[R.VOIV]>=0 ? S.meta.voiv[r[R.VOIV]] : '';
   const photos = d.photos || [];
   const st = store.st[r[R.ID]];
-  const gal = photos.length ? `<div class="gal" id="gal">${photos.map(p=>`<figure><img loading="lazy" src="${esc(thumb(p.h+'/'+p.f, 500))}" alt="${esc(name)}">
-      <figcaption>${p.s==='okolica'?`Z okolicy (~${p.d??'?'} m) · `:''}Fot. ${esc(p.a||'autor nieznany')}, ${esc(p.l||'')} · <a href="${esc(commonsPage(p.f))}" target="_blank" rel="noopener">Commons</a></figcaption></figure>`).join('')}</div>
-      ${photos.length>1?`<div class="galnav"><button id="gPrev" aria-label="Poprzednie zdjęcie">‹</button><span id="gNum">1 / ${photos.length}</span><button id="gNext" aria-label="Następne zdjęcie">›</button></div>`:''}`
-    : `<div class="nophoto"><b>Brak zdjęć w wolnych źródłach</b><div class="links"><a href="${L_.sv}" target="_blank" rel="noopener">Street View</a><a href="${L_.gimg}" target="_blank" rel="noopener">Google Grafika</a><a href="${L_.gname}" target="_blank" rel="noopener">Zdjęcia w Google Maps</a></div></div>`;
+  const nslides = photos.length + 1;
+  const gal = `<div class="gal" id="gal">${photos.map(p=>`<figure><img loading="lazy" src="${esc(thumb(p.h+'/'+p.f, 500))}" alt="${esc(name)}">
+      <figcaption>${p.s==='okolica'?`Z okolicy (~${p.d??'?'} m) · `:''}Fot. ${esc(p.a||'autor nieznany')}, ${esc(p.l||'')} · <a href="${esc(commonsPage(p.f))}" target="_blank" rel="noopener">Commons</a></figcaption></figure>`).join('')}
+      <figure class="satfig"><div class="satimg" id="satimg"></div><i class="cross"></i><figcaption>Widok z satelity · Esri, Maxar, Earthstar Geographics${photos.length?'':' · brak zdjęć w wolnych źródłach'}</figcaption></figure></div>
+      <div class="galnav">${nslides>1?'<button id="gPrev" aria-label="Poprzednie zdjęcie">‹</button>':''}<span id="gNum">${nslides>1?'1 / '+nslides:''}</span>
+      ${photos.length?'':`<span class="links"><a href="${L_.sv}" target="_blank" rel="noopener">Street View</a><a href="${L_.gimg}" target="_blank" rel="noopener">Google Grafika</a><a href="${L_.gname}" target="_blank" rel="noopener">Zdjęcia w Google Maps</a></span>`}
+      ${nslides>1?'<button id="gNext" aria-label="Następne zdjęcie">›</button>':''}</div>`;
   const tagRows = Object.entries(d.tags||{}).filter(([k])=>TAGNAMES[k]).map(([k,v])=>`<dt>${esc(TAGNAMES[k])}</dt><dd>${esc(v)}</dd>`).join('');
   const contacts = (d.contacts||[]).map(([k,v]) => {
     if(k==='tel') return `<dt>Telefon</dt><dd><a href="tel:${esc(v.replace(/\s/g,''))}">${esc(v)}</a></dd>`;
@@ -695,6 +710,8 @@ function bindDetail(r, d){
   });
   $('#dNote').oninput = e => { const v=e.target.value; if(v.trim()) store.notes[id]=v; else delete store.notes[id]; clearTimeout(bindDetail.t); bindDetail.t=setTimeout(persist,400); };
   const gal = $('#gal');
+  const si = $('#satimg');
+  if(si){ const big = (d.area||0) > 20000; si.setAttribute('style', satStyle(r[R.LAT], r[R.LON], big?17:18, gal.clientWidth, 250, 3)); }
   if(gal && $('#gNext')){
     const n = gal.children.length; const cur = () => Math.round(gal.scrollLeft / gal.clientWidth);
     const go = i => gal.scrollTo({left: Math.max(0,Math.min(n-1,i))*gal.clientWidth, behavior:'smooth'});
