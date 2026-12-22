@@ -48,7 +48,8 @@ def save_master(spots):
 
 
 # ---------------- dane referencyjne ----------------
-PBF_URL = "https://download.geofabrik.de/europe/poland-latest.osm.pbf"
+PBF_URLS = ["https://download.geofabrik.de/europe/poland-latest.osm.pbf",
+            "https://download.openstreetmap.fr/extracts/europe/poland-latest.osm.pbf"]  # zapas: mirror OSM France
 
 
 def nominatim(path):
@@ -64,24 +65,36 @@ def download_pbf(max_age_h=20):
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < max_age_h * 3600:
         log("PBF: używam pobranego pliku", path)
         return path
-    log("PBF: pobieram", PBF_URL)
-    t = time.time()
-    req = urllib.request.Request(PBF_URL, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=600) as r, open(path + ".part", "wb") as f:
-        total = int(r.headers.get("Content-Length", 0))
-        got, nxt = 0, 0
-        while True:
-            chunk = r.read(1 << 20)
-            if not chunk:
-                break
-            f.write(chunk)
-            got += len(chunk)
-            if got >= nxt:
-                log(f"  {got >> 20} / {total >> 20} MB")
-                nxt += 256 << 20
-    os.replace(path + ".part", path)
-    log(f"PBF: pobrano w {time.time() - t:.0f}s")
-    return path
+    last = None
+    for url in PBF_URLS:
+        for attempt in range(3):
+            log("PBF: pobieram", url, f"(próba {attempt + 1})")
+            t = time.time()
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=600) as r, open(path + ".part", "wb") as f:
+                    total = int(r.headers.get("Content-Length", 0))
+                    got, nxt = 0, 0
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        got += len(chunk)
+                        if got >= nxt:
+                            log(f"  {got >> 20} / {total >> 20} MB")
+                            nxt += 256 << 20
+                if total and got != total:
+                    raise OSError(f"niepełny plik: {got} z {total} B")
+                os.replace(path + ".part", path)
+                log(f"PBF: pobrano w {time.time() - t:.0f}s")
+                return path
+            except Exception as ex:  # noqa: BLE001 – sieć, przerwane pobieranie
+                last = ex
+                log(f"  PBF: błąd ({ex}) – {'ponawiam za ' + str(60 * (attempt + 1)) + 's' if attempt < 2 else 'próbuję innego źródła'}")
+                if attempt < 2:
+                    time.sleep(60 * (attempt + 1))
+    raise last
 
 
 def refresh_reference(pbf_ref, full):
@@ -383,7 +396,19 @@ def main():
 
     if not a.build_only:
         full = not a.pbf
-        path = a.pbf or download_pbf()
+        try:
+            path = a.pbf or download_pbf()
+        except Exception as ex:  # noqa: BLE001
+            # bez świeżego zrzutu OSM: dziś tylko zdjęcia/opisy i przebudowa, spoty odświeży jutrzejszy skan
+            print(f"::warning::Nie udało się pobrać zrzutu OSM ({ex}) – dziś bez nowych spotów, tylko wzbogacanie", flush=True)
+            path = None
+    if not a.build_only and path is None:
+        scan_stats = {"new": 0, "gone": 0, "err": "pbf"}
+        if not a.no_enrich:
+            scan_stats["enrich"] = enrich(master, a.budget_min, a.geo_limit)
+        save_master(master)
+        ref = load_json(REF, {}) or {}
+    elif not a.build_only:
         fetched, pbf_ref = pbf.extract(path)
         fetched = {k: v for k, v in fetched.items() if point_in_geojson(v["lon"], v["lat"], pl)}
         log("duplikaty scalone:", osm.dedupe(fetched))
