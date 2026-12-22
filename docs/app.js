@@ -762,6 +762,7 @@ function linkSet(r, d){
   const lat=r[R.LAT], lon=r[R.LON], ll=lat+','+lon;
   const name = r[R.NAME] || S.catByIdx[r[R.CAT]].label;
   const qn = enc(name + (r[R.PLACE]?' '+r[R.PLACE].replace(/^k\. /,''):''));
+  const town = (r[R.PLACE]||'').replace(/^k\. /,'').split(',')[0].trim();
   return {
     nav:`https://www.google.com/maps/dir/?api=1&destination=${ll}`,
     pin:`https://www.google.com/maps/search/?api=1&query=${ll}`,
@@ -774,6 +775,9 @@ function linkSet(r, d){
     tt:`https://www.tiktok.com/search?q=${qn}`,
     yt:`https://www.youtube.com/results?search_query=${qn}`,
     fb:`https://www.facebook.com/search/top?q=${qn}`,
+    // relacje z urbexu i wątki na Reddicie – tylko wyszukiwanie, nic nie jest kopiowane do aplikacji
+    urbex:`https://www.google.com/search?q=${enc(name+' '+town+' urbex')}`,
+    reddit:`https://www.reddit.com/search/?q=${enc(name+' '+town)}`,
     commons:`https://commons.wikimedia.org/wiki/Special:Nearby#/coord/${ll}`,
     osm: r[R.ID].match(/^[nwr]\d/) ? `https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[r[R.ID][0]]}/${r[R.ID].slice(1)}` : '',
     mapillary:`https://www.mapillary.com/app/?lat=${lat}&lng=${lon}&z=17`,
@@ -877,8 +881,8 @@ function detailHTML(r, d){
   <div class="sec"><h2>Opinie ludzi</h2>
     ${(d.reviews||[]).length ? `<ul class="revs">${d.reviews.slice().reverse().map(v=>`<li><b>${v.r?'★'.repeat(v.r)+'☆'.repeat(5-v.r):''}</b> <span class="mute">${esc(v.by)} · ${esc(v.d)}</span>${v.t?`<p>${esc(v.t)}</p>`:''}</li>`).join('')}</ul>` : '<p class="mute">Brak wspólnych opinii ekipy. Dodaj pierwszą – zobaczą ją wszyscy.</p>'}
     <div class="links" style="margin-bottom:10px"><a href="#" id="revAdd">Dodaj wspólną opinię (GitHub)</a></div>
-    <p class="mute">Opinie i zdjęcia innych: w Google Maps i w social mediach.</p>
-    <div class="links"><a href="${L_.gname}" target="_blank" rel="noopener">Google Maps (opinie)</a><a href="${L_.gsearch}" target="_blank" rel="noopener">Google</a><a href="${L_.ig}" target="_blank" rel="noopener">Instagram</a><a href="${L_.tt}" target="_blank" rel="noopener">TikTok</a><a href="${L_.yt}" target="_blank" rel="noopener">YouTube</a><a href="${L_.fb}" target="_blank" rel="noopener">Facebook</a></div>
+    <p class="mute">Opinie, relacje i zdjęcia innych: w Google Maps, social mediach, na stronach urbexowych i na Reddicie.</p>
+    <div class="links"><a href="${L_.gname}" target="_blank" rel="noopener">Google Maps (opinie)</a><a href="${L_.gsearch}" target="_blank" rel="noopener">Google</a><a href="${L_.ig}" target="_blank" rel="noopener">Instagram</a><a href="${L_.tt}" target="_blank" rel="noopener">TikTok</a><a href="${L_.yt}" target="_blank" rel="noopener">YouTube</a><a href="${L_.fb}" target="_blank" rel="noopener">Facebook</a><a href="${L_.urbex}" target="_blank" rel="noopener">Urbex w Google</a><a href="${L_.reddit}" target="_blank" rel="noopener">Reddit</a></div>
   </div>
 
   <div class="sec"><h2>W pobliżu (do 3 km)</h2><p class="mute">Na jeden dzień zdjęciowy: inne spoty blisko tego miejsca.</p><ul class="cards" id="near"></ul></div>
