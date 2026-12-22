@@ -1,0 +1,254 @@
+"""Kategorie spotów i reguły dopasowania tagów OpenStreetMap.
+
+Każdy warunek to tekst w stylu:  "klucz=wartość,klucz2,klucz3~regex,building:levels>=20,!name"
+  klucz=wartość   – tag ma dokładnie tę wartość
+  klucz           – tag istnieje
+  klucz~regex     – wartość pasuje do wyrażenia (bez rozróżniania wielkości liter)
+  klucz>=liczba   – wartość liczbowa co najmniej
+  !klucz          – tag nie istnieje
+Kategoria pasuje, gdy pasuje DOWOLNY z jej warunków. Kolejność kategorii = priorytet
+(pierwsza pasująca wygrywa), więc najbardziej konkretne są na górze.
+
+legal:  public | heritage | private | restricted | business
+risk:   0 (luz) … 3 (realnie niebezpiecznie)
+"""
+
+GROUPS = [
+    # id, nazwa, kolor
+    ("urbex", "Urbex i opuszczone", "#ff4d2e"),
+    ("industrial", "Industrial", "#ffb020"),
+    ("arch", "Architektura i PRL", "#b48cff"),
+    ("views", "Dachy i widoki", "#3ec7ff"),
+    ("street", "Ulica i miasto", "#ff3d9a"),
+    ("rail", "Kolej i pojazdy", "#9be15d"),
+    ("heritage", "Zamki, pałace, dwory", "#e8c48a"),
+    ("nature", "Natura", "#2fd39a"),
+    ("paid", "Płatne i do wynajęcia", "#ffe14d"),
+]
+
+C = lambda **kw: kw  # noqa: E731
+
+CATEGORIES = [
+    # ---------------- URBEX ----------------
+    C(id="abandoned_amenity", group="urbex", label="Opuszczone szpitale, kina, szkoły i hotele",
+      match=["abandoned:amenity~^(hospital|clinic|sanatorium|cinema|theatre|school|kindergarten|university|college|community_centre|swimming_pool|prison|fuel|townhall|courthouse|police|fire_station|bus_station|planetarium|casino|nursing_home|monastery|public_bath|events_venue|arts_centre|nightclub|library|social_facility|hotel)$", "disused:amenity~^(hospital|clinic|sanatorium|cinema|theatre|school|kindergarten|university|college|community_centre|swimming_pool|prison|fuel|townhall|courthouse|police|fire_station|bus_station|planetarium|casino|nursing_home|monastery|public_bath|events_venue|arts_centre|nightclub|library|social_facility|hotel)$",
+             "abandoned:tourism~^(hotel|motel|hostel|guest_house|camp_site|museum|attraction|theme_park|zoo|chalet)$",
+             "disused:tourism~^(hotel|motel|hostel|camp_site|museum|attraction|theme_park|zoo)$",
+             "abandoned:leisure~^(stadium|sports_centre|swimming_pool|water_park|ice_rink|theme_park|bandstand|amusement_arcade)$",
+             "disused:leisure~^(stadium|sports_centre|swimming_pool|water_park|ice_rink|theme_park)$"],
+      gate=80, score=8, legal="private", risk=2, vibes=["urbex", "mrok", "pusto", "retro"]),
+    C(id="abandoned_industry", group="urbex", label="Opuszczone fabryki i zakłady",
+      match=["abandoned:man_made=works", "disused:man_made=works", "man_made=works,disused=yes",
+             "man_made=works,abandoned=yes", "abandoned:landuse=industrial", "disused:landuse=industrial",
+             "abandoned:building~industrial|factory|warehouse", "building~industrial|factory|warehouse,abandoned=yes",
+             "building~industrial|factory|warehouse,disused=yes", "landuse=brownfield,name"],
+      gate=200, score=8, legal="private", risk=2, vibes=["urbex", "industrial", "beton", "cegła", "mrok"]),
+    C(id="abandoned_airfield", group="urbex", label="Opuszczone lotniska i hangary",
+      match=["abandoned:aeroway~aerodrome|hangar|runway", "disused:aeroway~aerodrome|hangar|runway",
+             "aeroway=hangar,disused=yes", "aeroway=hangar,abandoned=yes"],
+      score=7, legal="private", risk=1, vibes=["urbex", "przestrzeń", "beton", "pusto"]),
+    C(id="abandoned_rail", group="urbex", label="Opuszczone dworce i obiekty kolejowe",
+      match=["abandoned:railway~station|halt|roundhouse", "disused:railway~station|halt|roundhouse",
+             "building=train_station,disused=yes", "building=train_station,abandoned=yes",
+             "railway=station,disused=yes", "abandoned:building=train_station", "disused:building=train_station"],
+      score=7, legal="private", risk=2, vibes=["urbex", "kolej", "retro", "mrok"]),
+    C(id="abandoned_building", group="urbex", label="Opuszczone budynki",
+      match=["abandoned=yes,building", "abandoned:building", "disused=yes,building",
+             "building:condition=ruinous", "building=ruins,name", "ruins=yes,building,name"],
+      gate=120, score=7, legal="private", risk=2, vibes=["urbex", "ruina", "mrok", "pusto"]),
+    C(id="ruins", group="urbex", label="Ruiny",
+      match=["historic=ruins", "building=ruins"],
+      gate=250, score=5, legal="private", risk=2, vibes=["ruina", "cegła", "klimat"]),
+    C(id="bunkers", group="urbex", label="Bunkry i schrony",
+      match=["military=bunker", "building=bunker", "abandoned:military=bunker", "historic=bunker",
+             "bunker_type", "military=shelter,abandoned=yes"],
+      score=5, legal="restricted", risk=2, vibes=["beton", "mrok", "militarny", "podziemia"]),
+    C(id="forts", group="urbex", label="Forty i twierdze",
+      match=["historic=fort", "historic=fortress", "military=fort", "historic=citadel", "defensive_works"],
+      score=7, legal="heritage", risk=1, vibes=["cegła", "mrok", "militarny", "podziemia", "klimat"]),
+    C(id="mines", group="urbex", label="Kopalnie, sztolnie i szyby",
+      match=["historic=mine", "historic=mine_shaft", "man_made=adit", "man_made=mineshaft",
+             "abandoned:man_made~adit|mineshaft", "disused:man_made~adit|mineshaft", "historic=mine_adit"],
+      score=6, legal="restricted", risk=3, vibes=["podziemia", "industrial", "mrok"]),
+
+    # ---------------- INDUSTRIAL ----------------
+    C(id="cooling_tower", group="industrial", label="Chłodnie kominowe i elektrownie",
+      match=["man_made=cooling_tower", "tower:type=cooling", "power=plant,name,disused=yes",
+             "abandoned:power=plant", "disused:power=plant"],
+      score=8, legal="restricted", risk=2, vibes=["industrial", "skala", "beton", "dystopia"]),
+    C(id="gasometer", group="industrial", label="Gazometry i zbiorniki",
+      match=["man_made=gasometer", "building=gasometer"],
+      score=8, legal="private", risk=1, vibes=["industrial", "cegła", "skala"]),
+    C(id="water_tower", group="industrial", label="Wieże ciśnień",
+      match=["man_made=water_tower"],
+      score=5, legal="private", risk=1, vibes=["industrial", "cegła", "wysokość"]),
+    C(id="cranes", group="industrial", label="Stocznie, porty i dźwigi",
+      match=["man_made=crane,historic", "man_made=crane,heritage", "man_made=crane,disused=yes",
+             "industrial=shipyard,name", "landuse=industrial,industrial=shipyard,name"],
+      score=7, legal="restricted", risk=2, vibes=["industrial", "stal", "woda", "skala"]),
+    C(id="quarry", group="industrial", label="Kamieniołomy i wyrobiska",
+      match=["landuse=quarry,name", "historic=quarry", "abandoned:landuse=quarry", "disused:landuse=quarry"],
+      score=6, legal="private", risk=2, vibes=["skały", "przestrzeń", "pustkowie", "dystopia"]),
+    C(id="industrial_heritage", group="industrial", label="Zabytki przemysłu i dawne zakłady",
+      match=["historic=industrial", "historic=factory", "historic=brewery", "historic=mill",
+             "man_made=works,heritage", "building=industrial,heritage", "historic=kiln", "man_made=kiln,heritage",
+             "historic=manufactory", "man_made=chimney,heritage", "historic=chimney", "historic=power_plant"],
+      score=6, legal="private", risk=1, vibes=["industrial", "cegła", "retro"]),
+
+    # ---------------- ARCHITEKTURA / PRL ----------------
+    C(id="brutalism", group="arch", label="Brutalizm, modernizm, socrealizm",
+      match=["building:architecture~brutalis|modern|socialist|soviet|constructivis|functionalis|international|postmodern",
+             "architecture~brutalis|modern|socialist|constructivis|functionalis|postmodern"],
+      score=7, legal="public", risk=0, vibes=["beton", "PRL", "geometria", "miasto"]),
+    C(id="subway", group="arch", label="Stacje metra",
+      match=["railway=station,station=subway", "public_transport=station,subway=yes"],
+      score=6, legal="restricted", risk=0, vibes=["miasto", "podziemia", "neon", "geometria"]),
+    C(id="stadium", group="arch", label="Stadiony i areny",
+      match=["leisure=stadium,name"],
+      score=5, legal="business", risk=0, vibes=["skala", "beton", "sport"]),
+
+    # ---------------- DACHY I WIDOKI ----------------
+    C(id="skyscraper", group="views", label="Wieżowce i wysokie budynki",
+      match=["building,building:levels>=20", "building=skyscraper", "man_made=tower,tower:type=communication,name"],
+      score=6, legal="private", risk=1, vibes=["wysokość", "miasto", "skyline", "noc"]),
+    C(id="parking_ms", group="views", label="Parkingi wielopoziomowe i dachowe",
+      match=["parking=multi-storey", "parking=rooftop", "building=parking,building:levels>=3"],
+      exclude=["amenity=parking_entrance", "amenity=parking_space"], gate=300, score=6, legal="private", risk=1, vibes=["beton", "miasto", "noc", "auta", "wysokość"]),
+    C(id="observation_tower", group="views", label="Wieże i tarasy widokowe",
+      match=["man_made=tower,tower:type=observation", "tourism=viewpoint,man_made=tower"],
+      score=5, legal="public", risk=1, vibes=["wysokość", "panorama"]),
+    C(id="lighthouse", group="views", label="Latarnie morskie",
+      match=["man_made=lighthouse"],
+      score=6, legal="heritage", risk=0, vibes=["morze", "wysokość", "klimat"]),
+    C(id="viewpoint", group="views", label="Punkty widokowe",
+      match=["tourism=viewpoint"],
+      score=4, legal="public", risk=0, vibes=["panorama", "natura", "przestrzeń"]),
+
+    # ---------------- ULICA ----------------
+    C(id="mural", group="street", label="Murale, graffiti i street art",
+      match=["artwork_type~mural|graffiti|street_art|street-art", "tourism=artwork,artwork_type=painting,name"],
+      score=5, legal="public", risk=0, vibes=["graffiti", "ulica", "kolor", "miasto"]),
+    C(id="skatepark", group="street", label="Skateparki",
+      match=["sport~skateboard", "leisure=skatepark"],
+      score=6, legal="public", risk=0, vibes=["ulica", "beton", "sport", "graffiti"]),
+    C(id="tunnel", group="street", label="Tunele i przejścia podziemne",
+      match=["railway~abandoned|disused,tunnel=yes", "abandoned:railway,tunnel=yes",
+             "highway~footway|pedestrian|cycleway,tunnel=yes,name", "man_made=tunnel", "historic=tunnel"],
+      gate=300, score=6, legal="public", risk=1, vibes=["podziemia", "mrok", "beton", "echo"]),
+    C(id="bridge", group="street", label="Mosty i wiadukty",
+      match=["man_made=bridge,name", "railway~abandoned|disused,bridge=yes", "abandoned:railway,bridge=yes",
+             "bridge=viaduct,railway,name"],
+      score=4, legal="public", risk=1, vibes=["stal", "beton", "miasto", "geometria"]),
+    C(id="marketplace", group="street", label="Bazary i targowiska",
+      match=["amenity=marketplace,name"],
+      score=4, legal="business", risk=0, vibes=["ulica", "ludzie", "PRL", "kolor"]),
+
+    # ---------------- KOLEJ I POJAZDY ----------------
+    C(id="vehicles", group="rail", label="Pojazdy, samoloty, czołgi i wraki",
+      match=["historic~^(aircraft|tank|vehicle|ship|locomotive|railway_car|wreck|tram|boat|wagon|car|bus|truck|cannon)$",
+             "abandoned:man_made=ship"],
+      score=6, legal="public", risk=0, vibes=["retro", "stal", "rekwizyt"]),
+    C(id="rail_heritage", group="rail", label="Zabytkowe dworce, lokomotywownie i skanseny",
+      match=["building=train_station,heritage", "railway=station,heritage", "historic=railway_station",
+             "museum=railway", "railway=roundhouse", "building=roundhouse", "historic=railway"],
+      score=5, legal="heritage", risk=0, vibes=["kolej", "retro", "cegła"]),
+
+    # ---------------- ZABYTKI ----------------
+    C(id="castle", group="heritage", label="Zamki i ruiny zamków",
+      match=["historic=castle,castle_type~defensive|fortress|castrum|kremlin", "historic=castle,ruins=yes",
+             "historic=castle,!castle_type"],
+      score=6, legal="heritage", risk=1, vibes=["średniowiecze", "kamień", "klimat", "mrok"]),
+    C(id="palace", group="heritage", label="Pałace i dwory",
+      match=["historic=castle,castle_type~palace|manor|stately|chateau", "historic=manor", "historic=palace",
+             "building=palace"],
+      score=5, legal="heritage", risk=0, vibes=["luksus", "klasyka", "klimat"]),
+
+    # ---------------- NATURA ----------------
+    C(id="flooded_quarry", group="nature", label="Zalane kamieniołomy i wyrobiska",
+      match=["water=quarry", "natural=water,water=pit", "water=pond,landuse=quarry"],
+      score=7, legal="private", risk=2, vibes=["woda", "skały", "turkus", "natura"]),
+    C(id="cave", group="nature", label="Jaskinie",
+      match=["natural=cave_entrance"],
+      score=6, legal="public", risk=2, vibes=["podziemia", "mrok", "skały", "natura"]),
+    C(id="sand", group="nature", label="Wydmy i pustynie",
+      match=["natural=sand,name", "natural=dune", "natural=dune_system", "natural=desert"],
+      score=6, legal="public", risk=0, vibes=["pustkowie", "przestrzeń", "natura"]),
+    C(id="rocks", group="nature", label="Skały, klify i wąwozy",
+      match=["natural=cliff,name", "natural=gorge", "natural=arch", "natural=rock_formation", "natural=rock,name,wikidata"],
+      score=5, legal="public", risk=1, vibes=["skały", "natura", "surowo"]),
+    C(id="waterfall", group="nature", label="Wodospady",
+      match=["waterway=waterfall", "natural=waterfall"],
+      score=5, legal="public", risk=1, vibes=["woda", "natura"]),
+
+    # ---------------- PŁATNE / WYNAJEM ----------------
+    C(id="studio", group="paid", label="Studia (foto, film, nagrania) i wnętrza do wynajęcia",
+      match=["amenity=studio", "studio~^(audio|video|television|film|photography|radio|recording|music)$", "office=film,name", "craft=film,name"],
+      score=7, legal="business", risk=0, paid=True, vibes=["wnętrze", "światło", "studio"]),
+    C(id="photo_studio", group="paid", label="Studia fotograficzne",
+      match=["craft=photographer,name", "shop=photo_studio,name"],
+      score=3, legal="business", risk=0, paid=True, vibes=["wnętrze", "światło", "studio"]),
+    C(id="nightclub", group="paid", label="Kluby i miejsca nocne",
+      match=["amenity=nightclub", "amenity=stripclub", "amenity=music_venue"],
+      score=5, legal="business", risk=0, paid=True, vibes=["noc", "neon", "impreza", "wnętrze"]),
+    C(id="events_venue", group="paid", label="Sale eventowe, lofty i centra kultury",
+      match=["amenity=events_venue", "amenity=exhibition_centre", "amenity=arts_centre,name", "amenity=theatre,name"],
+      score=5, legal="business", risk=0, paid=True, vibes=["wnętrze", "scena", "przestrzeń"]),
+    C(id="motorsport", group="paid", label="Tory, kartingi i miejscówki moto",
+      match=["sport=karting", "highway=raceway,name", "sport=motor,leisure", "sport=motocross", "sport=drift"],
+      score=6, legal="business", risk=1, paid=True, vibes=["auta", "prędkość", "asfalt"]),
+    C(id="boxing", group="paid", label="Kluby bokserskie i sztuki walki",
+      match=["sport~boxing|mma|kickboxing|muay_thai"],
+      score=5, legal="business", risk=0, paid=True, vibes=["sport", "mrok", "wnętrze", "ulica"]),
+    C(id="leisure_paid", group="paid", label="Kręgielnie, salony gier, bilard",
+      match=["leisure=bowling_alley", "leisure=amusement_arcade", "sport~billiards|10pin",
+             "amenity=karaoke_box", "leisure=escape_game"],
+      score=4, legal="business", risk=0, paid=True, vibes=["neon", "retro", "wnętrze", "noc"]),
+    C(id="motel", group="paid", label="Motele, retro hotele i baseny",
+      match=["tourism=motel", "leisure=water_park,name", "leisure=sports_centre,sport=swimming,name"],
+      score=4, legal="business", risk=0, paid=True, vibes=["retro", "noc", "woda"]),
+]
+
+LEGAL_INFO = {
+    "public": ("Ogólnodostępne",
+               "Miejsce publiczne. Kręcenie z ręki zwykle bez zgody. Przy większej ekipie, statywach, "
+               "blokowaniu chodnika lub jezdni potrzebne zezwolenie zarządcy terenu (w Warszawie: ZDM / ZTP / dzielnica)."),
+    "heritage": ("Zabytek / zarządca",
+                 "Obiekt zarządzany (muzeum, gmina, fundacja). Na komercyjne nagrania zwykle potrzebna zgoda "
+                 "zarządcy i często opłata. Zapytaj mailowo – często się zgadzają."),
+    "private": ("Teren prywatny",
+                "Właściciel prywatny lub firma. Wejście na ogrodzony teren bez zgody to naruszenie prawa "
+                "(art. 193 KK – ogrodzony teren). Najlepiej ustalić właściciela (działka → gmina/starostwo) i zapytać."),
+    "restricted": ("Teren zamknięty / chroniony",
+                   "Teren wojskowy, kolejowy, przemysłowy lub kopalniany. Wstęp tylko za zgodą zarządcy. "
+                   "Niektórych obiektów nie wolno filmować bez zezwolenia."),
+    "business": ("Lokal / firma",
+                 "Działający obiekt – skontaktuj się z właścicielem, zapytaj o wynajem i cenę za godzinę/dzień."),
+}
+
+RISK_INFO = {0: "Niskie ryzyko", 1: "Uważaj", 2: "Podwyższone ryzyko", 3: "Niebezpieczne"}
+
+# Ostrzeżenia dopisywane na podstawie kategorii
+CATEGORY_WARNINGS = {
+    "abandoned_amenity": ["Stropy i schody mogą być spróchniałe", "Możliwy azbest, szkło, dziury w podłodze",
+                          "Często ochrona / monitoring"],
+    "abandoned_industry": ["Otwarte szyby, studzienki, zbrojenia", "Możliwy azbest i chemikalia",
+                           "Często ochrona, psy, monitoring"],
+    "abandoned_building": ["Niestabilna konstrukcja – nie wchodź na piętra bez sprawdzenia", "Szkło, gwoździe, dziury"],
+    "abandoned_rail": ["Uważaj na czynne tory w pobliżu – teren kolejowy", "Niestabilne dachy i perony"],
+    "ruins": ["Luźne cegły i kamienie – uważaj na spadające elementy"],
+    "bunkers": ["Ciemno, wilgoć, studzienki – zabierz mocne światło", "Zimą mogą tam zimować nietoperze (ochrona)"],
+    "forts": ["Podziemne korytarze – nie chodź sam, weź światło"],
+    "mines": ["Ryzyko zawalenia i gazów – nie wchodź do nieczynnych sztolni bez przewodnika"],
+    "cooling_tower": ["Zakład przemysłowy – ochrona, teren zamknięty"],
+    "cranes": ["Teren portowy / przemysłowy – ochrona, wysokość"],
+    "quarry": ["Strome ściany i osuwiska", "Czynny kamieniołom = maszyny i odstrzały"],
+    "flooded_quarry": ["Głęboka, zimna woda i strome brzegi – nie skacz do wody"],
+    "skyscraper": ["Wejście na dach tylko za zgodą zarządcy budynku"],
+    "parking_ms": ["Ochrona parkingu może przegonić – wieczorem najlepiej zapytać"],
+    "tunnel": ["Ciemno – zabierz światło; w tunelach kolejowych uważaj na pociągi"],
+    "bridge": ["Nie wchodź na konstrukcję – ruch i wysokość"],
+    "cave": ["Śliskie skały, ciemno; zimą jaskinie bywają zamknięte (nietoperze)"],
+    "rocks": ["Krawędzie i osuwiska – uważaj ze sprzętem"],
+    "waterfall": ["Śliskie kamienie"],
+    "subway": ["Na komercyjne zdjęcia w metrze potrzebna zgoda Metra Warszawskiego"],
+}

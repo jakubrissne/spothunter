@@ -1,0 +1,47 @@
+name: Skan spotów
+
+on:
+  schedule:
+    - cron: "40 3 * * *"   # codziennie ok. 4:40–5:40 czasu PL (po nocnej aktualizacji zrzutu Geofabrik)
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "Minuty na zdjęcia i opisy"
+        default: "60"
+      geo_limit:
+        description: "Ile spotów bez zdjęć sprawdzić w Commons"
+        default: "3000"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Zależności
+        run: pip install osmium==4.4.0
+      - name: Zgłoszenia ekipy (issues z etykietą spot)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scanner/issues.py
+      - name: Skan
+        run: python scanner/scan.py --budget-min "${{ github.event.inputs.budget || '60' }}" --geo-limit "${{ github.event.inputs.geo_limit || '3000' }}"
+      - name: Zapis wyników
+        run: |
+          git config user.name "spothunter-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data docs/data
+          if git diff --cached --quiet; then echo "Bez zmian"; exit 0; fi
+          git commit -q -m "Skan $(date -u +%Y-%m-%d)"
+          git push

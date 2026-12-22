@@ -1,0 +1,36 @@
+# SpotHunter
+
+Mapa miejscówek do kręcenia klipów w całej Polsce: urbex, industrial, PRL i brutalizm, dachy i widoki, ulica, kolej, zamki i pałace, natura oraz lokale płatne / do wynajęcia.
+
+**Aplikacja:** https://jakubrissne.github.io/spothunter/ (działa na telefonie; w Chrome/Safari „Dodaj do ekranu głównego”).
+
+## Jak to działa
+
+1. Codziennie (GitHub Actions, `.github/workflows/scan.yml`) skaner pobiera świeży zrzut OpenStreetMap całej Polski z Geofabrik i wyciąga z niego obiekty pasujące do 45 kategorii (`scanner/categories.py`).
+2. Nowe spoty są dopisywane do bazy `data/spots.jsonl` (z datą pierwszego wykrycia), zniknięte oznaczane.
+3. Wzbogacanie: Wikidata (zdjęcie, styl, architekt, rok), Wikipedia (opis), Wikimedia Commons (zdjęcia obiektu i z okolicy, z autorem i licencją).
+4. Dla każdego spotu liczona jest ocena „klipowości”, status prawny, ryzyko, ostrzeżenia, strefa dronowa (lotniska, parki narodowe), miejscowość i województwo.
+5. Wynik trafia do `docs/data` i jest serwowany przez GitHub Pages.
+
+W aplikacji (w przeglądarce, na żywo): złota i niebieska godzina (SunCalc), pogoda na 7 dni (Open-Meteo), numer działki i gmina (GUGiK ULDK), adres (Nominatim), linki do Google Maps / Street View / opinii / social mediów, DroneMap.
+
+## Ekipa
+
+- Statusy, oceny, notatki, plany zdjęciowe i własne spoty są zapisywane w przeglądarce. Wymiana: Info → Eksport / Import, plany wysyłasz linkiem.
+- Własny spot można zgłosić do wspólnej bazy (GitHub Issue z etykietą `spot`, wymaga konta GitHub). Skaner dodaje go przy najbliższym przebiegu.
+
+## Uruchomienie lokalnie
+
+```
+pip install osmium==4.4.0
+python scanner/scan.py                                   # cała Polska (pobiera ~2,1 GB)
+python scanner/scan.py --pbf mazowieckie.osm.pbf         # test na jednym województwie
+python scanner/scan.py --build-only                      # tylko przebudowa danych aplikacji
+python -m http.server 8790 --directory docs              # podgląd: http://localhost:8790
+```
+
+Skan ręcznie w chmurze: zakładka **Actions → Skan spotów → Run workflow**.
+
+## Źródła i licencje
+
+Dane miejsc © współtwórcy OpenStreetMap (ODbL). Zdjęcia: Wikimedia Commons (licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Opinii z Google nie kopiujemy – aplikacja linkuje do Google Maps.

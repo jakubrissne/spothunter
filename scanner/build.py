@@ -1,0 +1,337 @@
+"""Budowa danych dla aplikacji (docs/data) z bazy głównej."""
+import datetime as dt
+import math
+import os
+import re
+import time
+
+from categories import CATEGORIES, CATEGORY_WARNINGS, GROUPS, LEGAL_INFO, RISK_INFO
+from common import DOCS_DATA, haversine, log, point_in_geojson, save_json
+
+CAT = {c["id"]: c for c in CATEGORIES}
+CAT_IDX = {c["id"]: i for i, c in enumerate(CATEGORIES)}
+CELL = 4  # 1/4 stopnia
+
+
+def cell_key(lat, lon):
+    return f"{math.floor(lat * CELL)}_{math.floor(lon * CELL)}"
+
+
+def year_of(tags, wd):
+    for k in ("start_date", "construction_date"):
+        m = re.search(r"(1[0-9]{3}|20[0-2][0-9])", tags.get(k, ""))
+        if m:
+            return int(m.group(1))
+    return (wd or {}).get("year")
+
+
+def score_spot(s):
+    c = CAT[s["cat"]]
+    t = s["tags"]
+    sc = c["score"]
+    if s.get("photos"):
+        sc += 1
+    if t.get("wikidata") or t.get("wikipedia"):
+        sc += 0.6
+    if t.get("heritage") or (s.get("wd") or {}).get("her"):
+        sc += 0.4
+    if t.get("name"):
+        sc += 0.4
+    else:
+        sc -= 0.8
+    a = s.get("area", 0)
+    if a > 50_000:
+        sc += 1
+    elif a > 5_000:
+        sc += 0.6
+    elif a > 1_000:
+        sc += 0.3
+    try:
+        lv = float(t.get("building:levels", "0").split(";")[0])
+        if lv >= 5:
+            sc += 0.4
+    except ValueError:
+        pass
+    if t.get("description") or s.get("wp"):
+        sc += 0.3
+    if s.get("parts", 1) > 3:
+        sc += 0.3
+    if c["group"] == "urbex" and t.get("building:condition") == "ruinous":
+        sc += 0.3
+    if s.get("src") == "user":
+        sc += 1
+    return max(1.0, min(10.0, sc))
+
+
+def vibes_of(s, year):
+    t = s["tags"]
+    v = list(CAT[s["cat"]]["vibes"])
+    mat = (t.get("building:material", "") + t.get("material", "")).lower()
+    if "brick" in mat:
+        v.append("cegła")
+    if "concrete" in mat:
+        v.append("beton")
+    if "steel" in mat or "metal" in mat:
+        v.append("stal")
+    if "glass" in mat:
+        v.append("szkło")
+    if year:
+        if 1945 <= year <= 1989:
+            v.append("PRL")
+        elif year < 1918:
+            v.append("historia")
+    st = " ".join((s.get("wd") or {}).get("style", [])).lower() + t.get("building:architecture", "")
+    if "brutal" in st:
+        v.append("brutalizm")
+    if "modern" in st:
+        v.append("modernizm")
+    if "socre" in st or "socialist" in st:
+        v.append("socrealizm")
+    if t.get("lit") == "yes":
+        v.append("oświetlone")
+    return list(dict.fromkeys(v))
+
+
+def legal_of(s):
+    c = CAT[s["cat"]]
+    t = s["tags"]
+    legal = c["legal"]
+    acc = t.get("access", "")
+    if acc in ("private", "no") and legal in ("public", "heritage"):
+        legal = "private"
+    if t.get("military") or t.get("landuse") == "military":
+        legal = "restricted"
+    if acc in ("yes", "permissive") and legal == "private":
+        legal = "public"
+    return legal
+
+
+def warnings_of(s, legal):
+    t = s["tags"]
+    w = list(CATEGORY_WARNINGS.get(s["cat"], []))
+    if t.get("building:condition") == "ruinous":
+        w.append("Oznaczony jako budynek w ruinie – ryzyko zawalenia")
+    if t.get("access") in ("private", "no"):
+        w.append("W OSM oznaczony jako teren bez wstępu (access=private/no)")
+    if t.get("fee") == "yes":
+        w.append("Wstęp płatny")
+    if t.get("opening_hours"):
+        w.append(f"Godziny otwarcia: {t['opening_hours'][:80]}")
+    return w
+
+
+def risk_of(s):
+    r = CAT[s["cat"]]["risk"]
+    if s["tags"].get("building:condition") == "ruinous":
+        r = max(r, 2)
+    return r
+
+
+class Ref:
+    def __init__(self, ref):
+        self.airports = ref.get("airports", [])
+        self.parks = ref.get("parks", [])
+        self.voiv = ref.get("voiv", [])
+        self.vnames = [v["name"] for v in self.voiv]
+        grid = {}
+        for p in ref.get("places", []):
+            grid.setdefault((int(p[0] * 10), int(p[1] * 10)), []).append(p)
+        self.grid = grid
+        self.park_bb = []
+        for p in self.parks:
+            xs, ys = [], []
+            polys = p["geo"]["coordinates"] if p["geo"]["type"] == "MultiPolygon" else [p["geo"]["coordinates"]]
+            for poly in polys:
+                for x, y in poly[0]:
+                    xs.append(x)
+                    ys.append(y)
+            self.park_bb.append((min(xs), min(ys), max(xs), max(ys)))
+        self.voiv_bb = []
+        for v in self.voiv:
+            polys = v["geo"]["coordinates"] if v["geo"]["type"] == "MultiPolygon" else [v["geo"]["coordinates"]]
+            xs = [x for poly in polys for x, _ in poly[0]]
+            ys = [y for poly in polys for _, y in poly[0]]
+            self.voiv_bb.append((min(xs), min(ys), max(xs), max(ys)))
+
+    def place(self, lat, lon):
+        """Najbliższa miejscowość (+ dzielnica dla miast)."""
+        best, best_sub = None, None
+        gy, gx = int(lat * 10), int(lon * 10)
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                for p in self.grid.get((gy + dy, gx + dx), []):
+                    d = (p[0] - lat) ** 2 + ((p[1] - lon) * 0.63) ** 2
+                    if p[3] in ("s", "q"):
+                        if best_sub is None or d < best_sub[0]:
+                            best_sub = (d, p)
+                    elif best is None or d < best[0]:
+                        best = (d, p)
+        if not best:
+            return ""
+        name = best[1][2]
+        km = math.sqrt(best[0]) * 111
+        if best[1][3] == "c" and best_sub and math.sqrt(best_sub[0]) * 111 < 3:
+            return f"{name}, {best_sub[1][2]}"
+        if km > 2.5 and best[1][3] == "v":
+            return f"k. {name}"
+        return name
+
+    def voivodeship(self, lat, lon):
+        for i, v in enumerate(self.voiv):
+            x0, y0, x1, y1 = self.voiv_bb[i]
+            if x0 <= lon <= x1 and y0 <= lat <= y1 and point_in_geojson(lon, lat, v["geo"]):
+                return i
+        return -1
+
+    def park(self, lat, lon):
+        for i, p in enumerate(self.parks):
+            x0, y0, x1, y1 = self.park_bb[i]
+            if x0 <= lon <= x1 and y0 <= lat <= y1 and point_in_geojson(lon, lat, p["geo"]):
+                return p["name"]
+        return None
+
+    def drone(self, lat, lon):
+        park = self.park(lat, lon)
+        if park:
+            return {"lvl": 3, "txt": f"Park narodowy ({park}) – loty dronem zabronione bez zgody dyrektora parku"}
+        near = None
+        for a in self.airports:
+            d = haversine(lat, lon, a["lat"], a["lon"])
+            lim = 9 if a["big"] else 4
+            if d < lim and (near is None or d < near[0]):
+                near = (d, a)
+        if near:
+            d, a = near
+            return {"lvl": 2, "txt": f"{d:.1f} km od lotniska {a['name']} – prawdopodobnie strefa CTR/ATZ, "
+                                     "lot tylko po zgodzie w DroneMap (PAŻP)"}
+        return {"lvl": 1, "txt": "Brak dużych stref w pobliżu (orientacyjnie) – i tak sprawdź DroneMap przed lotem"}
+
+
+CONTACT_KEYS = [("phone", "tel"), ("contact:phone", "tel"), ("mobile", "tel"), ("contact:mobile", "tel"),
+                ("email", "mail"), ("contact:email", "mail"), ("website", "www"), ("contact:website", "www"),
+                ("url", "www"), ("facebook", "fb"), ("contact:facebook", "fb"), ("instagram", "ig"),
+                ("contact:instagram", "ig")]
+
+
+def contacts_of(s):
+    t = s["tags"]
+    out = []
+    for k, kind in CONTACT_KEYS:
+        for v in t.get(k, "").split(";"):
+            v = v.strip()
+            if v and [kind, v] not in out:
+                out.append([kind, v])
+    web = (s.get("wd") or {}).get("web")
+    if web and ["www", web] not in out:
+        out.append(["www", web])
+    return out
+
+
+def address_of(t):
+    street = t.get("addr:street") or t.get("addr:place") or ""
+    num = t.get("addr:housenumber", "")
+    city = t.get("addr:city", "")
+    pc = t.get("addr:postcode", "")
+    a = " ".join(x for x in [street, num] if x)
+    b = " ".join(x for x in [pc, city] if x)
+    return ", ".join(x for x in [a, b] if x)
+
+
+def nice_name(s):
+    t = s["tags"]
+    return (t.get("name:pl") or t.get("name") or (s.get("wd") or {}).get("label") or "").strip()
+
+
+INTERESTING = ["historic", "ruins", "building", "building:levels", "height", "start_date", "architect",
+               "building:architecture", "building:material", "man_made", "military", "bunker_type", "amenity",
+               "tourism", "leisure", "sport", "natural", "access", "fee", "opening_hours", "operator", "owner",
+               "heritage", "surface", "artist_name", "artwork_type", "studio", "capacity", "lit", "covered", "ele",
+               "depth", "length"]
+
+
+def build(master, ref_raw, state):
+    t0 = time.time()
+    ref = Ref(ref_raw or {})
+    today = dt.date.today()
+    initial = state.get("initial", today.isoformat())
+    rows, cells, counts = [], {}, {}
+    new7 = new30 = 0
+    for s in master.values():
+        if s.get("gone") or s["cat"] not in CAT:
+            continue
+        t = s["tags"]
+        wd = s.get("wd") or {}
+        year = year_of(t, wd)
+        sc = score_spot(s)
+        legal = legal_of(s)
+        c = CAT[s["cat"]]
+        photos = s.get("photos", [])
+        drone = ref.drone(s["lat"], s["lon"])
+        place = ref.place(s["lat"], s["lon"])
+        vi = ref.voivodeship(s["lat"], s["lon"])
+        contacts = contacts_of(s)
+        name = nice_name(s)
+        try:
+            age = (today - dt.date.fromisoformat(s.get("first", initial))).days
+        except ValueError:
+            age = 9999
+        is_new = s.get("first", initial) > initial
+        flags = ((1 if photos else 0) | (2 if c.get("paid") else 0) | (4 if (t.get("wikipedia") or s.get("wp")) else 0)
+                 | (8 if drone["lvl"] == 3 else 0) | (16 if contacts else 0)
+                 | (32 if (t.get("heritage") or wd.get("her")) else 0) | (64 if is_new else 0))
+        legal_i = ["public", "heritage", "private", "restricted", "business"].index(legal)
+        ph = f"{photos[0]['h']}/{photos[0]['f']}" if photos else ""
+        rows.append([s["id"], round(s["lat"], 5), round(s["lon"], 5), CAT_IDX[s["cat"]], round(sc * 10), name,
+                     place, age, flags, vi, legal_i, risk_of(s), ph, year or 0])
+        counts[s["cat"]] = counts.get(s["cat"], 0) + 1
+        if is_new and age <= 7:
+            new7 += 1
+        if is_new and age <= 30:
+            new30 += 1
+        det = {
+            "tags": {k: t[k] for k in INTERESTING if k in t},
+            "alt": [x for x in (t.get("alt_name"), t.get("old_name"), t.get("official_name"), t.get("name")) if x and x != name][:3],
+            "desc": t.get("description:pl") or t.get("description") or wd.get("desc") or "",
+            "wp": s.get("wp"),
+            "wd": t.get("wikidata", ""),
+            "wpt": (t.get("wikipedia", "")[3:] if t.get("wikipedia", "").startswith("pl:") else wd.get("plwiki", "")),
+            "style": wd.get("style", []), "arch": wd.get("arch", []),
+            "photos": photos,
+            "contacts": contacts,
+            "addr": address_of(t),
+            "vibes": vibes_of(s, year),
+            "warn": warnings_of(s, legal),
+            "drone": drone,
+            "area": s.get("area", 0),
+            "first": s.get("first", initial),
+            "src": s.get("src", "osm"),
+            "img_ext": t.get("image") if t.get("image", "").startswith("http") and "wikimedia" not in t.get("image", "") else "",
+            "mapillary": t.get("mapillary", ""),
+        }
+        if s.get("user"):
+            det["user"] = s["user"]
+        cells.setdefault(cell_key(round(s["lat"], 5), round(s["lon"], 5)), {})[s["id"]] = det
+
+    rows.sort(key=lambda r: -r[4])
+    groups = [{"id": g[0], "name": g[1], "color": g[2]} for g in GROUPS]
+    cats = [{"id": c["id"], "group": c["group"], "label": c["label"], "paid": bool(c.get("paid")),
+             "legal": c["legal"], "risk": c["risk"], "vibes": c["vibes"], "n": counts.get(c["id"], 0)} for c in CATEGORIES]
+    out_dir = DOCS_DATA
+    os.makedirs(os.path.join(out_dir, "cells"), exist_ok=True)
+    gen = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
+    save_json(os.path.join(out_dir, "index.json"), {"gen": gen, "rows": rows})
+    save_json(os.path.join(out_dir, "meta.json"), {
+        "gen": gen, "last_scan": state.get("last_scan"), "initial": initial, "total": len(rows),
+        "new7": new7, "new30": new30, "groups": groups, "cats": cats, "voiv": ref.vnames,
+        "legal": {k: {"t": v[0], "d": v[1]} for k, v in LEGAL_INFO.items()},
+        "legal_order": ["public", "heritage", "private", "restricted", "business"],
+        "risk": RISK_INFO, "history": state.get("history", [])[-20:],
+    }, compact=False)
+    # pliki komórek: zapisuj, usuń nieużywane
+    existing = set(os.listdir(os.path.join(out_dir, "cells")))
+    for key, d in cells.items():
+        save_json(os.path.join(out_dir, "cells", key + ".json"), d)
+        existing.discard(key + ".json")
+    for f in existing:
+        os.remove(os.path.join(out_dir, "cells", f))
+    log(f"build: {len(rows)} spotów, {len(cells)} komórek, nowe 7d {new7} ({time.time() - t0:.1f}s)")
