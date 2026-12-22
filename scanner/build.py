@@ -51,6 +51,9 @@ def score_spot(s):
         bonus += 0.2
     if s.get("src") == "user":
         bonus += 1.0
+    if s.get("src") == "wd" and s["cat"] == "abandoned_rail":
+        # nieczynna stacja z Wikidaty: nie wiadomo, czy budynek stoi – bez zdjęcia niżej w rankingu
+        bonus -= 1.0 if s.get("photos") else 2.0
     sc = c["score"] + min(2.5, bonus) + (0.2 if t.get("name") else -0.8)
     return max(1.0, min(10.0, sc))
 

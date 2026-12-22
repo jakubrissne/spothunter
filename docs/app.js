@@ -492,8 +492,10 @@ function renderMine(){
   const counts = Object.fromEntries(tabs.map(([k])=>[k, k==='own'?S.own.length : k==='notes'? Object.keys({...store.notes,...store.rate}).length : Object.values(store.st).filter(v=>v===k).length]));
   $('#view').innerHTML = `<div class="pad"><div class="chips">${tabs.map(([k,n])=>`<button class="chip ${k===t?'on':''}" data-mt="${k}">${esc(n)} <small>${counts[k]}</small></button>`).join('')}</div>
     <p class="mute" style="margin-top:10px">Statusy, oceny i notatki zapisują się na tym urządzeniu. Żeby zgrać je z ekipą, użyj eksportu i importu w zakładce Info.</p></div>
-    ${arr.length?`<ul class="cards">${sortRows(arr).map(cardHTML).join('')}</ul>`:`<p class="empty">Pusto. Otwórz spot i ustaw status, np. „Do sprawdzenia”.${t==='own'?' Własne spoty dodasz przyciskiem „+ Dodaj spot” na mapie.':''}</p>`}`;
+    ${arr.length?`<ul class="cards">${sortRows(arr).map(cardHTML).join('')}</ul>`:`<p class="empty">Pusto. Otwórz spot i ustaw status, np. „Do sprawdzenia”.${t==='own'?' Własne spoty dodasz przyciskiem „+ Dodaj spot” na mapie.':''}</p>`}
+    ${t==='own'?'<div class="pad"><div class="links"><a href="#" id="impGeo2">Wczytaj mapę (KML, KMZ, GPX, GeoJSON, CSV)</a></div></div>':''}`;
   $('#view').querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { S.mineTab=b.dataset.mt; renderMine(); });
+  const ig = $('#impGeo2'); if(ig) ig.onclick = e => { e.preventDefault(); importGeoDialog(); };
   bindCards($('#view'));
 }
 
@@ -670,12 +672,18 @@ function renderInfo(){
       <li>Nie ma spotu na mapie? <b>+ Dodaj spot</b>, kliknij miejsce, a potem możesz go zgłosić do wspólnej bazy.</li>
     </ul>
     <h3>Jak to działa</h3>
-    <p>Codziennie automat pobiera świeży zrzut OpenStreetMap całej Polski i wyłapuje miejsca pasujące do 45 typów: opuszczone fabryki, szpitale i dworce, bunkry, forty, wieże ciśnień, chłodnie kominowe, brutalizm i PRL, parkingi wielopoziomowe, wieżowce, murale, skateparki, tunele, zalane kamieniołomy, wydmy, jaskinie, kluby, studia, sale eventowe, tory kartingowe i więcej. Potem dociąga zdjęcia z Wikimedia Commons, opisy z Wikipedii i dane z Wikidata, liczy ocenę „klipowości”, ryzyko, status prawny i strefy dronowe.</p>
+    <p>Codziennie automat pobiera świeży zrzut OpenStreetMap całej Polski i wyłapuje miejsca pasujące do 49 typów: opuszczone fabryki, szpitale i dworce, bunkry, forty, wieże ciśnień, chłodnie kominowe, brutalizm i PRL, parkingi wielopoziomowe, wieżowce, murale, skateparki, tunele, zalane kamieniołomy, wydmy, jaskinie, kluby, studia, sale eventowe, tory kartingowe i więcej. Do tego z Wikidaty dochodzą nieczynne stacje kolejowe, ruiny i opuszczone obiekty, których nie ma w OpenStreetMap. Potem dociąga zdjęcia z Wikimedia Commons, opisy z Wikipedii i dane z Wikidata, liczy ocenę „klipowości”, ryzyko, status prawny i strefy dronowe.</p>
     <p class="mute">Ocena klipowości (1–10) to wynik reguł: typ miejsca, rozmiar, zdjęcia, wpis w Wikipedii, zabytek, nazwa. To podpowiedź, nie wyrocznia. Najlepiej sprawdzić miejsce na zdjęciach i w Street View.</p>
 
     <h3>Ekipa: eksport i import</h3>
     <p>Statusy, oceny, notatki, plany i własne spoty są zapisane na tym telefonie. Żeby się wymienić: jedna osoba eksportuje, druga importuje (dane się łączą, nic nie znika). Plany możesz też wysyłać linkiem.</p>
     <div class="links"><a href="#" id="exp">Eksportuj (kopiuj)</a><a href="#" id="expf">Pobierz plik</a><a href="#" id="imp">Importuj</a></div>
+
+    <h3>Portale urbexowe</h3>
+    <p>Tych baz nie kopiujemy do aplikacji: zdjęcia, opisy i zbiory lokacji należą do autorów i portali (prawo autorskie, ochrona baz danych, regulaminy). W karcie każdego opuszczonego spotu są przyciski, które od razu szukają go na tych portalach.</p>
+    <ul class="plist">${PORTALS.map(([n,u,t])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> <span class="mute">${esc(t)}</span></li>`).join('')}</ul>
+    <p>Masz własną mapę miejscówek (Google My Maps, mapa od ekipy, plik z GPS)? Wczytaj ją, a punkty staną się Twoimi spotami.</p>
+    <div class="links"><a href="#" id="impGeo">Wczytaj mapę: KML, KMZ, GPX, GeoJSON, CSV</a></div>
 
     <h3>Prawo i zgody – w skrócie</h3>
     <ul>
@@ -689,12 +697,13 @@ function renderInfo(){
     <h3>Bezpieczeństwo na urbexie</h3>
     <ul><li>Nigdy sam, zawsze ktoś wie, gdzie jesteś.</li><li>Czołówka, rękawice, mocne buty, apteczka, naładowany telefon.</li><li>Nie wchodzisz na stropy i schody, których nie widzisz. Unikaj piwnic z wodą.</li><li>Azbest (płyty eternitu, izolacje): nie kruszysz, nie wdychasz pyłu.</li><li>Ochrona albo właściciel każe wyjść? Wychodzisz.</li></ul>
     <h3>Źródła i licencje</h3>
-    <p class="src">Dane miejsc: © współtwórcy OpenStreetMap (ODbL), zrzut przez Geofabrik. Zdjęcia: Wikimedia Commons (autor i licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Pogoda: Open-Meteo. Działki: GUGiK ULDK. Adresy: Nominatim. Podkłady: CARTO, OSM, Esri, OpenTopoMap. Opinii z Google nie kopiujemy (zakazuje tego regulamin Google), ale każdy spot ma do nich bezpośredni link.</p>
+    <p class="src">Dane miejsc: © współtwórcy OpenStreetMap (ODbL), zrzut przez Geofabrik, oraz Wikidata (CC0). Zdjęcia: Wikimedia Commons (autor i licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Pogoda: Open-Meteo. Działki: GUGiK ULDK. Adresy: Nominatim. Podkłady: CARTO, OSM, Esri, OpenTopoMap. Opinii z Google nie kopiujemy (zakazuje tego regulamin Google), ale każdy spot ma do nich bezpośredni link.</p>
     <p class="src">Dane z mapy mogą być nieaktualne: budynek mógł zostać wyburzony albo zabezpieczony. Status prawny i ryzyko są orientacyjne.</p>
   </div>`;
   $('#exp').onclick = e => { e.preventDefault(); copy(exportData(), 'Dane skopiowane – wyślij je ekipie'); };
   $('#expf').onclick = e => { e.preventDefault(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([exportData()],{type:'application/json'})); a.download='spothunter-'+localISO(new Date())+'.json'; a.click(); };
   $('#imp').onclick = e => { e.preventDefault(); importDialog(); };
+  $('#impGeo').onclick = e => { e.preventDefault(); importGeoDialog(); };
 }
 function exportData(){ const {seen, layer, panel, ...d} = store; return JSON.stringify({app:'spothunter', v:1, ...d}); }
 function importDialog(){
@@ -713,6 +722,122 @@ function mergeImport(d){
   for(const [k,v] of Object.entries(d.notes||{})){ if(!store.notes[k]){ store.notes[k]=v; n++; } else if(!store.notes[k].includes(v)){ store.notes[k]+='\n— '+v; n++; } }
   for(const b of d.boards||[]){ const ex=store.boards.find(x=>x.id===b.id); if(!ex){ store.boards.push(b); n++; } else { ex.spots=[...new Set([...ex.spots,...b.spots])]; } }
   for(const o of d.own||[]) if(!store.own.find(x=>x.id===o.id)){ store.own.push(o); n++; }
+  persist(); return n;
+}
+
+// ---------- import map (KML, KMZ, GPX, GeoJSON, CSV) ----------
+function importGeoDialog(){
+  modal(`<h2>Wczytaj mapę</h2>
+    <p class="mute">Punkty z pliku staną się Twoimi spotami (zapisane na tym urządzeniu, możesz je potem zgłosić do wspólnej bazy). Google My Maps: menu ⋮ → „Eksportuj do KML/KMZ”.</p>
+    <label>Plik<input type="file" id="gFile" accept=".kml,.kmz,.gpx,.geojson,.json,.csv,.txt"></label>
+    <label>Kategoria dla wszystkich punktów<select id="gCat">${S.meta.groups.map(g=>`<optgroup label="${esc(g.name)}">${S.cats.filter(c=>c.group===g.id).map(c=>`<option value="${c.id}" ${c.id==='abandoned_building'?'selected':''}>${esc(c.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <p id="gInfo" class="mute"></p>
+    <div class="mbtns"><button class="btn" data-close>Anuluj</button><button class="btn acc" data-imp>Wczytaj</button></div>`,
+    async b => { if(!b.hasAttribute('data-imp')) return;
+      const f = $('#gFile').files[0]; if(!f){ $('#gInfo').textContent = 'Wybierz plik.'; return; }
+      try{
+        const pts = await parseGeoFile(f);
+        if(!pts.length){ $('#gInfo').textContent = 'Nie znalazłem w pliku żadnych punktów ze współrzędnymi.'; return; }
+        const n = addImported(pts, $('#gCat').value, f.name);
+        closeModal(); buildOwnRows(); applyFilters(); toast(`Wczytano ${n} z ${pts.length} punktów`);
+        if(n){ S.mineTab='own'; setTab('mine'); const b = L.latLngBounds(pts.map(p=>[p.lat,p.lon])); S.map.fitBounds(b.pad(0.1), {maxZoom:14}); }
+      }catch(err){ console.warn(err); $('#gInfo').textContent = 'Nie udało się odczytać pliku: ' + (err.message||err); }
+    });
+}
+async function parseGeoFile(f){
+  const ext = f.name.toLowerCase().split('.').pop();
+  if(ext==='kmz') return parseKML(await unzipFirst(await f.arrayBuffer(), /\.kml$/i));
+  const txt = await f.text();
+  if(ext==='kml' || /^\s*<\?xml[^>]*>\s*<kml|<kml[\s>]/i.test(txt.slice(0,400))) return parseKML(txt);
+  if(ext==='gpx' || /<gpx[\s>]/i.test(txt.slice(0,600))) return parseGPX(txt);
+  if(ext==='geojson' || ext==='json' || /^\s*[{[]/.test(txt)) return parseGeoJSON(JSON.parse(txt));
+  return parseCSV(txt);
+}
+const okLL = (lat, lon) => isFinite(lat) && isFinite(lon) && Math.abs(lat)<=90 && Math.abs(lon)<=180 && (lat||lon);
+const clip = (t, n) => (t||'').replace(/\s+/g,' ').trim().slice(0, n);
+function centerOf(coords){ // [[lon,lat],…] → środek
+  const p = coords.filter(c=>okLL(c[1],c[0])); if(!p.length) return null;
+  return [p.reduce((a,c)=>a+c[0],0)/p.length, p.reduce((a,c)=>a+c[1],0)/p.length];
+}
+function parseKML(txt){
+  const doc = new DOMParser().parseFromString(txt, 'text/xml');
+  if(doc.querySelector('parsererror')) throw new Error('uszkodzony plik KML');
+  const out = [];
+  for(const pm of doc.getElementsByTagName('Placemark')){
+    const cs = [...pm.getElementsByTagName('coordinates')].flatMap(c => c.textContent.trim().split(/\s+/).map(x=>x.split(',').map(Number)));
+    const c = pm.getElementsByTagName('Point').length ? cs[0] : centerOf(cs);
+    if(!c || !okLL(c[1], c[0])) continue;
+    const g = t => pm.getElementsByTagName(t)[0]?.textContent || '';
+    out.push({lat:c[1], lon:c[0], name:clip(g('name'),80), note:clip(plainText(g('description')),600)});
+  }
+  return out;
+}
+function parseGPX(txt){
+  const doc = new DOMParser().parseFromString(txt, 'text/xml');
+  if(doc.querySelector('parsererror')) throw new Error('uszkodzony plik GPX');
+  return [...doc.getElementsByTagName('wpt')].map(w => ({lat:+w.getAttribute('lat'), lon:+w.getAttribute('lon'),
+    name:clip(w.getElementsByTagName('name')[0]?.textContent,80), note:clip(plainText(w.getElementsByTagName('desc')[0]?.textContent||w.getElementsByTagName('cmt')[0]?.textContent||''),600)}))
+    .filter(p=>okLL(p.lat,p.lon));
+}
+function parseGeoJSON(j){
+  const feats = j.type==='FeatureCollection' ? j.features : j.type==='Feature' ? [j] : Array.isArray(j) ? j : [];
+  const flat = g => !g ? [] : g.type==='Point' ? [g.coordinates] : g.type==='GeometryCollection' ? g.geometries.flatMap(flat) : JSON.stringify(g.coordinates).match(/-?\d+(\.\d+)?,-?\d+(\.\d+)?/g)?.map(x=>x.split(',').map(Number)) || [];
+  const out = [];
+  for(const f of feats){
+    const cs = flat(f.geometry); const c = f.geometry?.type==='Point' ? cs[0] : centerOf(cs);
+    if(!c || !okLL(c[1], c[0])) continue;
+    const p = f.properties || {};
+    out.push({lat:c[1], lon:c[0], name:clip(p.name||p.Name||p.title||p.Title||p.nazwa||(p.location&&p.location.name)||'',80),
+      note:clip(plainText(String(p.description||p.desc||p.opis||p.address||(p.location&&p.location.address)||'')),600)});
+  }
+  return out;
+}
+function parseCSV(txt){
+  const lines = txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());
+  if(!lines.length) return [];
+  const sep = [';','\t',','].map(d=>[d, lines[0].split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const split = l => { const out=[]; let cur='', q=false; for(const ch of l){ if(ch==='"') q=!q; else if(ch===sep && !q){ out.push(cur); cur=''; } else cur+=ch; } out.push(cur); return out.map(x=>x.trim()); };
+  const head = split(lines[0]).map(h=>h.toLowerCase());
+  const col = re => head.findIndex(h=>re.test(h));
+  let iLat = col(/^(lat|latitude|szer|y$)/), iLon = col(/^(lon|lng|long|longitude|dług|dlug|x$)/);
+  const iName = col(/^(name|nazwa|title|tytuł|tytul)/), iNote = col(/^(desc|opis|note|notatka|comment)/), iUrl = col(/url|link|google/);
+  const rows = (iLat>=0 || iName>=0 || iUrl>=0) ? lines.slice(1) : lines;
+  const out = [];
+  for(const l of rows){
+    const v = split(l); let lat = +String(v[iLat]??'').replace(',','.'), lon = +String(v[iLon]??'').replace(',','.');
+    if(!okLL(lat, lon)){ const m = l.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/); if(m){ lat=+m[1]; lon=+m[2]; } }
+    if(!okLL(lat, lon)) continue;
+    out.push({lat, lon, name:clip(iName>=0?v[iName]:'',80), note:clip(iNote>=0?v[iNote]:'',600)});
+  }
+  return out;
+}
+async function unzipFirst(buf, re){ // minimalny czytnik ZIP (KMZ) – bez bibliotek
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while(e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if(e < 0) throw new Error('to nie jest plik KMZ');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for(let i = 0; i < n; i++){
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true),
+          xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl));
+    p += 46 + nl + xl + cl;
+    if(!re.test(name)) continue;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+    const data = new Uint8Array(buf, start, size);
+    if(method === 0) return new TextDecoder().decode(data);
+    if(method !== 8 || !window.DecompressionStream) throw new Error('nieobsługiwana kompresja – wyeksportuj jako KML');
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  throw new Error('w KMZ nie ma pliku KML');
+}
+function addImported(pts, cat, file){
+  let n = 0; const t0 = Date.now(); const src = clip(file, 60);
+  for(const p of pts.slice(0, 5000)){
+    const lat = +p.lat.toFixed(6), lon = +p.lon.toFixed(6);
+    if(store.own.some(o => Math.abs(o.lat-lat) < 0.0003 && Math.abs(o.lon-lon) < 0.0004 && (o.name||'') === (p.name||'Mój spot'))) continue;
+    store.own.push({id:'u'+(t0+n).toString(36), lat, lon, name:p.name||'Mój spot', cat, note:p.note||'', img:'', created:t0, place:'Z mapy: '+src});
+    n++;
+  }
   persist(); return n;
 }
 
@@ -758,11 +883,22 @@ async function openSpot(id, pan, fromRoute){
   v.scrollTop = 0;
   bindDetail(r, d);
 }
+const PORTALS = [
+  ['urbexy.pl', 'https://urbexy.pl/mapa', 'Największa polska baza opuszczonych miejsc z mapą, kategoriami i aplikacją.'],
+  ['Eksploratorzy.com.pl', 'https://eksploratorzy.com.pl/', 'Forum eksploratorów: relacje, historia obiektów, militaria.'],
+  ['opuszczone-miejsca.pl', 'https://opuszczone-miejsca.pl/', 'Blog z opisami opuszczonych fabryk, szpitali i baz.'],
+  ['opuszczone.com', 'https://opuszczone.com/', 'Galerie z wypraw od 2004 roku.'],
+  ['fotopolska.eu', 'https://fotopolska.eu/', 'Stare i nowe zdjęcia miejsc w całej Polsce, z mapą.'],
+  ['polska-org.pl', 'https://polska-org.pl/', 'Archiwalne zdjęcia, mocne na Dolnym Śląsku.'],
+];
+const PORTAL_SITES = '(site:urbexy.pl OR site:opuszczone.com OR site:opuszczone-miejsca.pl OR site:eksploratorzy.com.pl OR site:polska-org.pl OR site:fotopolska.eu)';
+const SRC_NAME = {osm:'OpenStreetMap', wd:'Wikidata', user:'zgłoszenie ekipy', own:'Twój spot'};
+const townOf = r => (r[R.PLACE]||'').replace(/^k\. /,'').split(',')[0].trim();
 function linkSet(r, d){
   const lat=r[R.LAT], lon=r[R.LON], ll=lat+','+lon;
   const name = r[R.NAME] || S.catByIdx[r[R.CAT]].label;
   const qn = enc(name + (r[R.PLACE]?' '+r[R.PLACE].replace(/^k\. /,''):''));
-  const town = (r[R.PLACE]||'').replace(/^k\. /,'').split(',')[0].trim();
+  const town = townOf(r);
   return {
     nav:`https://www.google.com/maps/dir/?api=1&destination=${ll}`,
     pin:`https://www.google.com/maps/search/?api=1&query=${ll}`,
@@ -778,6 +914,11 @@ function linkSet(r, d){
     // relacje z urbexu i wątki na Reddicie – tylko wyszukiwanie, nic nie jest kopiowane do aplikacji
     urbex:`https://www.google.com/search?q=${enc(name+' '+town+' urbex')}`,
     reddit:`https://www.reddit.com/search/?q=${enc(name+' '+town)}`,
+    // portale urbexowe: tylko wyszukiwanie u nich (ich bazy i zdjęcia są chronione, nie kopiujemy)
+    urbexy:`https://urbexy.pl/miejsca?fraza=${enc(town||name)}`,
+    eksp:`https://eksploratorzy.com.pl/search.php?keywords=${enc(town||name)}`,
+    opm:`https://opuszczone-miejsca.pl/?s=${enc(town||name)}`,
+    portals:`https://www.google.com/search?q=${enc(name+' '+town+' '+PORTAL_SITES)}`,
     commons:`https://commons.wikimedia.org/wiki/Special:Nearby#/coord/${ll}`,
     osm: r[R.ID].match(/^[nwr]\d/) ? `https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[r[R.ID][0]]}/${r[R.ID].slice(1)}` : '',
     mapillary:`https://www.mapillary.com/app/?lat=${lat}&lng=${lon}&z=17`,
@@ -883,6 +1024,9 @@ function detailHTML(r, d){
     <div class="links" style="margin-bottom:10px"><a href="#" id="revAdd">Dodaj wspólną opinię (GitHub)</a></div>
     <p class="mute">Opinie, relacje i zdjęcia innych: w Google Maps, social mediach, na stronach urbexowych i na Reddicie.</p>
     <div class="links"><a href="${L_.gname}" target="_blank" rel="noopener">Google Maps (opinie)</a><a href="${L_.gsearch}" target="_blank" rel="noopener">Google</a><a href="${L_.ig}" target="_blank" rel="noopener">Instagram</a><a href="${L_.tt}" target="_blank" rel="noopener">TikTok</a><a href="${L_.yt}" target="_blank" rel="noopener">YouTube</a><a href="${L_.fb}" target="_blank" rel="noopener">Facebook</a><a href="${L_.urbex}" target="_blank" rel="noopener">Urbex w Google</a><a href="${L_.reddit}" target="_blank" rel="noopener">Reddit</a></div>
+    ${['urbex','industrial','heritage','rail'].includes(c.group) || /forts|bunkers|mines|tunnel/.test(c.id) ? `<h3>Na portalach urbexowych</h3>
+    <div class="links"><a href="${L_.urbexy}" target="_blank" rel="noopener">urbexy.pl${townOf(r)?' – '+esc(townOf(r)):''}</a><a href="${L_.eksp}" target="_blank" rel="noopener">Forum Eksploratorzy</a><a href="${L_.opm}" target="_blank" rel="noopener">opuszczone-miejsca.pl</a><a href="${L_.portals}" target="_blank" rel="noopener">Wszystkie portale (Google)</a></div>
+    <p class="src">Relacje, zdjęcia i aktualny stan miejsca. Treści portali zostają u nich, otwierasz je u źródła.</p>` : ''}
   </div>
 
   <div class="sec"><h2>W pobliżu (do 3 km)</h2><p class="mute">Na jeden dzień zdjęciowy: inne spoty blisko tego miejsca.</p><ul class="cards" id="near"></ul></div>
@@ -890,7 +1034,7 @@ function detailHTML(r, d){
   <div class="sec"><h2>Szczegóły i źródła</h2>
     ${tagRows?`<dl class="kv">${tagRows}${d.parts>1?`<dt>Obiektów w zespole</dt><dd>${d.parts} (pinezka = ${c.id==='blocks'?'najwyższy blok':'największy obiekt'})</dd>`:''}${d.area?`<dt>Obrys (ok.)</dt><dd>${d.area>=10000?fmt1(d.area/10000)+' ha':d.area.toLocaleString('pl-PL')+' m²'}</dd>`:''}</dl>`:''}
     <div class="links" style="margin-top:10px">${L_.osm?`<a href="${L_.osm}" target="_blank" rel="noopener">OpenStreetMap</a>`:''}<a href="${L_.commons}" target="_blank" rel="noopener">Zdjęcia w okolicy (Commons)</a><a href="${L_.mapillary}" target="_blank" rel="noopener">Mapillary</a>${d.wd?`<a href="https://www.wikidata.org/wiki/${esc(d.wd)}" target="_blank" rel="noopener">Wikidata</a>`:''}${d.img_ext?`<a href="${esc(d.img_ext)}" target="_blank" rel="noopener">Zdjęcie (link z OSM)</a>`:''}</div>
-    <p class="src">ID ${esc(r[R.ID])} · w bazie od ${esc(d.first||'–')} · ${r[R.LAT].toFixed(5)}, ${r[R.LON].toFixed(5)}</p>
+    <p class="src">ID ${esc(r[R.ID])} · źródło: ${SRC_NAME[d.own?'own':d.src||'osm']||'OpenStreetMap'} · w bazie od ${esc(d.first||'–')} · ${r[R.LAT].toFixed(5)}, ${r[R.LON].toFixed(5)}</p>
   </div>
   </div>`;
 }

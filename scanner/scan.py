@@ -4,6 +4,9 @@
   python scan.py --pbf plik.osm.pbf    # test na mniejszym pliku (np. jedno województwo)
   python scan.py --build-only          # tylko przebuduj docs/data z data/spots.jsonl
 
+Źródła spotów: OpenStreetMap (zrzut Geofabrik) + Wikidata (CC0: nieczynne stacje, ruiny, opuszczone obiekty
+spoza OSM) + zgłoszenia ekipy (issues.py).
+
 Baza główna: data/spots.jsonl (jedna linia = jeden spot, posortowane po id → małe diffy w gicie).
 """
 import argparse
@@ -14,8 +17,10 @@ import time
 
 import osm
 import pbf
+import wdsource
 import wiki
 from build import build
+from categories import CATEGORIES
 from common import DATA, get_json, load_json, log, point_in_geojson, save_json
 
 MASTER = os.path.join(DATA, "spots.jsonl")
@@ -186,7 +191,7 @@ def prune(master, days=120):
     """Usuwa z bazy spoty zniknięte dawno temu (chyba że mają opinie ekipy albo pochodzą od ekipy)."""
     cut = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     old = [sid for sid, m in master.items()
-           if m.get("gone") and m["gone"] < cut and not m.get("reviews") and m.get("src") == "osm"]
+           if m.get("gone") and m["gone"] < cut and not m.get("reviews") and m.get("src") in ("osm", "wd")]
     for sid in old:
         del master[sid]
     if old:
@@ -380,6 +385,16 @@ def enrich(master, budget_min, geo_limit):
     return stats
 
 
+def add_wikidata(master, state):
+    """Spoty z Wikidaty, których nie ma w OSM (jedno zapytanie SPARQL)."""
+    items = wdsource.fetch()
+    if items is None:
+        log("Wikidata: brak odpowiedzi – spoty z Wikidaty zostają bez zmian")
+        return {"new": 0, "gone": 0, "err": "sparql"}
+    found = wdsource.spots(items, master, {c["id"]: c for c in CATEGORIES})
+    return wdsource.merge(master, found, state, TODAY)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build-only", action="store_true")
@@ -387,6 +402,7 @@ def main():
     ap.add_argument("--budget-min", type=float, default=40, help="czas na wzbogacanie (zdjęcia, opisy)")
     ap.add_argument("--geo-limit", type=int, default=2500)
     ap.add_argument("--no-enrich", action="store_true")
+    ap.add_argument("--no-wd", action="store_true", help="bez dodatkowych spotów z Wikidaty")
     a = ap.parse_args()
 
     pl = load_json(os.path.join(DATA, "poland.geojson"))
@@ -394,49 +410,51 @@ def main():
     master = load_master()
     scan_stats = {}
 
-    if not a.build_only:
+    if a.build_only:
+        ref = load_json(REF, {}) or {}
+    else:
         full = not a.pbf
         try:
             path = a.pbf or download_pbf()
         except Exception as ex:  # noqa: BLE001
-            # bez świeżego zrzutu OSM: dziś tylko zdjęcia/opisy i przebudowa, spoty odświeży jutrzejszy skan
-            print(f"::warning::Nie udało się pobrać zrzutu OSM ({ex}) – dziś bez nowych spotów, tylko wzbogacanie", flush=True)
+            # bez świeżego zrzutu OSM: dziś tylko Wikidata, zdjęcia/opisy i przebudowa; spoty z OSM odświeży jutrzejszy skan
+            print(f"::warning::Nie udało się pobrać zrzutu OSM ({ex}) – dziś bez nowych spotów z OSM", flush=True)
             path = None
-    if not a.build_only and path is None:
-        scan_stats = {"new": 0, "gone": 0, "err": "pbf"}
-        if not a.no_enrich:
-            scan_stats["enrich"] = enrich(master, a.budget_min, a.geo_limit)
-        save_master(master)
-        ref = load_json(REF, {}) or {}
-    elif not a.build_only:
-        fetched, pbf_ref = pbf.extract(path)
-        fetched = {k: v for k, v in fetched.items() if point_in_geojson(v["lon"], v["lat"], pl)}
-        log("duplikaty scalone:", osm.dedupe(fetched))
-        log("bloki i garaże zgrupowane:", osm.cluster(fetched))
-        ref = refresh_reference(pbf_ref, full)
-        # bezpiecznik na uszkodzony zrzut: porównanie z liczbą z poprzedniego pełnego skanu
-        # (nie z bazą – po zmianie reguł, np. grupowaniu bloków, liczba może jednorazowo spaść)
-        prev = state.get("last_fetched") or sum(1 for m in master.values() if not m.get("gone") and m.get("src") == "osm")
-        ok = len(fetched) > 0.6 * prev
-        if full and not ok:
-            log(f"UWAGA: tylko {len(fetched)} spotów wobec {prev} ostatnio – nie oznaczam zniknięć")
-        scan_stats = merge(master, fetched, mark_gone=full and ok)
-        if full and ok:
-            state["last_fetched"] = len(fetched)
+        if path is None:
+            scan_stats = {"new": 0, "gone": 0, "err": "pbf"}
+            ref = load_json(REF, {}) or {}
+        else:
+            fetched, pbf_ref = pbf.extract(path)
+            fetched = {k: v for k, v in fetched.items() if point_in_geojson(v["lon"], v["lat"], pl)}
+            log("duplikaty scalone:", osm.dedupe(fetched))
+            log("bloki i garaże zgrupowane:", osm.cluster(fetched))
+            ref = refresh_reference(pbf_ref, full)
+            # bezpiecznik na uszkodzony zrzut: porównanie z liczbą z poprzedniego pełnego skanu
+            # (nie z bazą – po zmianie reguł, np. grupowaniu bloków, liczba może jednorazowo spaść)
+            prev = state.get("last_fetched") or sum(1 for m in master.values() if not m.get("gone") and m.get("src") == "osm")
+            ok = len(fetched) > 0.6 * prev
+            if full and not ok:
+                log(f"UWAGA: tylko {len(fetched)} spotów wobec {prev} ostatnio – nie oznaczam zniknięć")
+            scan_stats = merge(master, fetched, mark_gone=full and ok)
+            if full and ok:
+                state["last_fetched"] = len(fetched)
+        if full and not a.no_wd:  # regionalny test (--pbf) nie ma całej Polski do porównania
+            scan_stats["wd"] = add_wikidata(master, state)
         scan_stats["pruned"] = prune(master)
         if not a.no_enrich:
             scan_stats["enrich"] = enrich(master, a.budget_min, a.geo_limit)
         save_master(master)
         state.setdefault("initial", TODAY)
-        state["last_scan"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
-        hist = state.setdefault("history", [])
-        hist.append({"t": state["last_scan"], "new": scan_stats.get("new", 0), "gone": scan_stats.get("gone", 0),
-                     "total": sum(1 for m in master.values() if not m.get("gone")),
-                     "photos": (scan_stats.get("enrich") or {}).get("info", 0)})
-        state["history"] = hist[-60:]
+        if path is not None:
+            state["last_scan"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
+            hist = state.setdefault("history", [])
+            hist.append({"t": state["last_scan"],
+                         "new": scan_stats.get("new", 0) + (scan_stats.get("wd") or {}).get("new", 0),
+                         "gone": scan_stats.get("gone", 0) + (scan_stats.get("wd") or {}).get("gone", 0),
+                         "total": sum(1 for m in master.values() if not m.get("gone")),
+                         "photos": (scan_stats.get("enrich") or {}).get("info", 0)})
+            state["history"] = hist[-60:]
         save_json(STATE, state, compact=False)
-    else:
-        ref = load_json(REF, {}) or {}
     build(master, ref, state)
 
 

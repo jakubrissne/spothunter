@@ -7,12 +7,15 @@ Mapa miejscówek do kręcenia klipów w całej Polsce: urbex, industrial, PRL i 
 ## Jak to działa
 
 1. Codziennie (GitHub Actions, `.github/workflows/scan.yml`) skaner pobiera świeży zrzut OpenStreetMap całej Polski z Geofabrik i wyciąga z niego obiekty pasujące do 49 kategorii (`scanner/categories.py`). Działające obiekty (sklep, biuro, teatr w dawnym kinie) nie trafiają do „opuszczonych”, a bloki 10+ pięter i garaże są grupowane w blokowiska i zespoły garaży.
+   Do tego jedno zapytanie SPARQL do Wikidaty (`scanner/wdsource.py`, CC0) dokłada nieczynne stacje i przystanki kolejowe, ruiny oraz opuszczone i zamknięte obiekty, których nie ma w OSM (ok. 1800). Przy awarii WDQS skaner pyta mirror QLever. Gdy Geofabrik nie odpowiada, zrzut OSM pobierany jest z mirrora OSM France; jeśli i to zawiedzie, tego dnia działa tylko Wikidata, wzbogacanie i przebudowa.
 2. Nowe spoty są dopisywane do bazy `data/spots.jsonl` (z datą pierwszego wykrycia), zniknięte oznaczane, a po 120 dniach usuwane.
 3. Wzbogacanie: Wikidata (zdjęcie, styl, architekt, rok), Wikipedia (opis), Wikimedia Commons (zdjęcia obiektu i z okolicy, z autorem i licencją).
 4. Dla każdego spotu liczona jest ocena „klipowości”, status prawny, ryzyko, ostrzeżenia, strefa dronowa (lotniska, parki narodowe), miejscowość i województwo.
 5. Wynik trafia do `docs/data` i jest serwowany przez GitHub Pages.
 
-W aplikacji (w przeglądarce, na żywo): złota i niebieska godzina oraz księżyc (SunCalc), pogoda na 7 dni (Open-Meteo), numer działki i gmina (GUGiK ULDK), adres (Nominatim), widok satelitarny (Esri), podpowiedź „kogo zapytać o zgodę”, spoty w pobliżu, linki do Google Maps / Street View / opinii / social mediów, DroneMap.
+W aplikacji (w przeglądarce, na żywo): złota i niebieska godzina oraz księżyc (SunCalc), pogoda na 7 dni (Open-Meteo), numer działki i gmina (GUGiK ULDK), adres (Nominatim), widok satelitarny (Esri), podpowiedź „kogo zapytać o zgodę”, spoty w pobliżu, linki do Google Maps / Street View / opinii / social mediów / Reddita, wyszukiwanie spotu na portalach urbexowych (urbexy.pl, forum Eksploratorzy, opuszczone-miejsca.pl i inne), DroneMap.
+
+Portali urbexowych nie kopiujemy: ich zdjęcia, opisy i bazy lokacji są chronione prawem autorskim i prawem do baz danych, a regulaminy nie dają licencji na ponowne użycie. Aplikacja tylko do nich linkuje. Własne mapy (Google My Maps, mapy od ekipy, pliki z GPS) wczytasz w Info lub Moje → Własne: KML, KMZ, GPX, GeoJSON, CSV.
 
 ## Ekipa
 
@@ -34,4 +37,4 @@ Skan ręcznie w chmurze: zakładka **Actions → Skan spotów → Run workflow**
 
 ## Źródła i licencje
 
-Dane miejsc © współtwórcy OpenStreetMap (ODbL). Zdjęcia: Wikimedia Commons (licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Opinii z Google nie kopiujemy – aplikacja linkuje do Google Maps.
+Dane miejsc © współtwórcy OpenStreetMap (ODbL) oraz Wikidata (CC0). Zdjęcia: Wikimedia Commons (licencja przy każdym zdjęciu). Opisy: Wikipedia (CC BY-SA). Opinii z Google nie kopiujemy – aplikacja linkuje do Google Maps.
