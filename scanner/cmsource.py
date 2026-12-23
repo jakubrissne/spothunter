@@ -38,6 +38,13 @@ NEG = {"Formerly populated places in Poland", "Abandoned cemeteries in Poland", 
 # miejsce przebudowane i znów używane („ob. dom mieszkalny”, „now a hotel”)
 REUSED = re.compile(r"\bob\.\s|obecnie|\bnow (a|an|the)\b|currently|converted|adaptac|odrestaurow|restored|renovated|"
                     r"wyremontow|rebuilt|odbudow", re.I)
+# nadkategorie mówiące, że miejsce odbudowano albo postawiono na nowo – to już nie jest opuszczone miejsce
+RESTORED_PARENT = re.compile(r"^(rebuilt|reconstructed|restored|renovated|revitali[sz]ed|reconstruction \(architecture\))\b",
+                             re.I)
+# dziś działający obiekt – odpada, chyba że Commons wymienia go też jako opuszczony
+ACTIVE_PARENT = re.compile(r"^(office buildings|shopping (centres|centers|malls)|market halls|food halls|museums|"
+                           r"hotels|restaurants|active [a-z ]+|parish churches) in\b|^built in .+ in (199\d|20\d\d)$", re.I)
+ABANDONED_PARENT = re.compile(r"abandon|derelict|disused|opuszczon|urban exploration|unfinished", re.I)
 SKIP = re.compile(
     r"\b(1[0-8]\d\d|19[0-8]\d)s?\b|photograph|postcard|drawing|painting|engraving|lithograph|\bmaps?\b|\bplans?\b|"
     r"people|portrait|\bevents?\b|destruction|world war|uprising|historical images|history of|demolition|demolished|"
@@ -59,6 +66,7 @@ MAX_DEPTH = 6
 REFRESH_DAYS = 45      # co ile odświeżamy kategorię
 DROP_DAYS = 150        # kategoria, której żaden rodzic nie wymienia tyle dni, wypada
 WD_DAYS = 90
+PC_DAYS = 90           # co ile odświeżamy nadkategorie miejsca
 MAX_COORDS = 40
 MAX_FILES = 8
 WD_CATEGORY = "Q4167836"
@@ -106,7 +114,7 @@ TYPE_PL = [("Manor house", "Dwór"), ("Manor", "Dwór"), ("Palace", "Pałac"), (
            ("Bridge", "Most"), ("Viaduct", "Wiadukt"), ("Tunnel", "Tunel"), ("Hotel", "Hotel"), ("Cinema", "Kino"),
            ("Villa", "Willa"), ("House", "Dom"), ("Tower", "Wieża"), ("Fort", "Fort"), ("Bunker", "Bunkier"),
            ("Power station", "Elektrownia"), ("Monastery", "Klasztor"), ("Abbey", "Opactwo"), ("Mausoleum", "Mauzoleum"),
-           ("Granary", "Spichlerz"), ("Tenement house", "Kamienica"), ("Building", "Budynek")]
+           ("Granary", "Spichlerz"), ("Quarry", "Kamieniołom"), ("Mine", "Kopalnia"), ("Tenement house", "Kamienica"), ("Building", "Budynek")]
 _TYPES = "|".join(re.escape(a) for a, _ in TYPE_PL)
 _PL = {a.lower(): b for a, b in TYPE_PL}
 RE_PLACE_TYPE = re.compile(rf"^(.+?) ({_TYPES})$", re.I)
@@ -115,7 +123,7 @@ RE_RUINS = re.compile(r"^(?:ruins of (?:the )?|ruined |ruins in )(.+)$", re.I)
 
 # do jakich istniejących spotów wolno dołożyć zdjęcia z kategorii (zamiast tworzyć duplikat)
 BUILDING_GROUPS = {"urbex", "heritage", "industrial", "rail"}
-FAMILY = {"bridge": {"bridge"}, "tunnel": {"tunnel"}, "quarry": {"quarry", "flooded_quarry"},
+FAMILY = {"bridge": {"bridge", "ruins"}, "tunnel": {"tunnel", "ruins"}, "quarry": {"quarry", "flooded_quarry", "mines"},
           "vehicles": {"vehicles"}}
 
 
@@ -324,6 +332,41 @@ def wikidata(store, deadline):
     return n
 
 
+def parents(store, deadline):
+    """Nadkategorie miejsc (np. „Rebuilt buildings in Poland”, „Market halls in Warsaw”) – do odsiewu odbudowanych."""
+    need = [e for e in store.values() if e["k"] == "p" and e.get("u") and _days(e.get("pt")) > PC_DAYS]
+    n = 0
+    for i in range(0, len(need), 50):
+        if time.time() > deadline:
+            break
+        chunk = {"Category:" + e["t"]: e for e in need[i:i + 50]}
+        got = {t: [] for t in chunk}
+        params = dict(action="query", prop="categories", clshow="!hidden", cllimit="max", titles="|".join(chunk))
+        try:
+            for _ in range(10):
+                d = wiki.q(wiki.COMMONS_API, **params)
+                for p in (d.get("query") or {}).get("pages", []):
+                    if p.get("title") in got:
+                        got[p["title"]] += [c["title"][9:] for c in p.get("categories", [])]
+                if "continue" not in d:
+                    break
+                params.update(d["continue"])
+        except (RateLimited, wiki.ApiError, OSError) as ex:
+            log(f"  Commons/nadkategorie: przerwano ({type(ex).__name__})")
+            break
+        for t, e in chunk.items():
+            e["pc"], e["pt"] = sorted(set(got[t]))[:40], _today()
+            n += 1
+    return n
+
+
+def restored(e):
+    pc = e.get("pc") or []
+    if any(RESTORED_PARENT.search(p) for p in pc):
+        return True
+    return any(ACTIVE_PARENT.search(p) for p in pc) and not any(ABANDONED_PARENT.search(p) for p in pc)
+
+
 def photo_info(store, deadline):
     need = [e for e in store.values() if e.get("fs") and "ph" not in e]
     n = 0
@@ -352,16 +395,17 @@ def fetch(budget_min=10):
     common.DEADLINE[0] = deadline
     st = crawl(store, deadline - 60)
     st["wd"] = wikidata(store, deadline - 20)
+    st["pc"] = parents(store, deadline - 10)
     st["ph"] = photo_info(store, deadline)
     save(store)
     log(f"Commons: odświeżono {st['done']} kategorii (+{st['added']} nowych, -{st['dropped']}), "
-        f"Wikidata {st['wd']}, zdjęcia {st['ph']}, w kolejce {st['left']}"
+        f"Wikidata {st['wd']}, nadkategorie {st['pc']}, zdjęcia {st['ph']}, w kolejce {st['left']}"
         + (f" – przerwano ({st['stopped']})" if st["stopped"] else ""))
     return store, st
 
 
 # ---------------- spoty ----------------
-RE_STREET = re.compile(r"^(\d+[A-Za-z]?(?:/\d+[A-Za-z]?)?),? ([^,()]+?) (Street|Avenue|Square)\b(?:.*?\bin ([^()\-–]+?))?(?:\s*[-–(].*)?$", re.I)
+RE_STREET = re.compile(r"^(\d+[A-Za-z]?(?:/\d+[A-Za-z]?)?),? ([^,()]+?) (Street|Avenue|Square)\b(?:(?:,\s*|.*?\bin\s+)([^()–]+?))?(?:\s+[-–]\s.*|\s*\(.*)?$", re.I)
 RE_TYPE_TAIL = re.compile(rf"\b((?i:{_TYPES}))\s+([A-ZĄĆĘŁŃÓŚŹŻ][^()]*?)\s*$")
 RE_TYPE_ANY = re.compile(rf"\b({_TYPES})\b.*? (?:in|at) ([^()]+?)\s*(?:\(.*)?$", re.I)
 
@@ -399,6 +443,10 @@ def pl_name(title):
     m = RE_STREET.match(t)
     if m:
         pre = {"street": "ul.", "avenue": "al.", "square": "pl."}[m.group(3).lower()]
+        sq = {"old market": "Stary Rynek", "market": "Rynek", "main market": "Rynek Główny",
+              "new market": "Nowy Rynek"}.get(m.group(2).lower()) if pre == "pl." else None
+        if sq:
+            return f"{sq} {m.group(1)}" + (f", {m.group(4).strip()}" if m.group(4) else "")
         return f"{pre} {m.group(2)} {m.group(1)}" + (f", {m.group(4).strip()}" if m.group(4) else "")
     m = RE_RUINS.match(t)
     if m:
@@ -410,6 +458,9 @@ def pl_name(title):
     m = RE_TYPE_IN.match(t) or RE_TYPE_ANY.search(t) or RE_TYPE_TAIL.search(t)
     if m:
         return f"{_PL[m.group(1).lower()]} – {m.group(2).strip()}"
+    m = re.match(r"^(.+?) (?:in|at) ([A-ZĄĆĘŁŃÓŚŹŻ][^()]*?)\s*$", t)
+    if m:  # „Cerkwisko in Besko” → „Cerkwisko – Besko”
+        return f"{m.group(1)} – {m.group(2)}"
     return t
 
 
@@ -481,9 +532,9 @@ def candidates(store, poland):
                 photos.append(p)
         out.append({"t": t, "pid": e.get("pid"), "q": w.get("q") or (e.get("q") if not w.get("cat") else ""),
                     "lat": round(loc[0], 6), "lon": round(loc[1], 6), "cat": cat, "name": name,
-                    "photos": photos[:6], "agg": e["k"] == "a", "n": len(g["pts"])})
+                    "photos": photos[:6], "agg": e["k"] == "a", "n": len(g["pts"]), "old": restored(e)})
     # najpierw konkretne miejsca z największą liczbą zdjęć; zbiory i słabsze łączymy z nimi
-    out.sort(key=lambda c: (c["agg"], -len(c["photos"]), -c["n"]))
+    out.sort(key=lambda c: (c["agg"], c["old"], -len(c["photos"]), -c["n"]))
     kept = []
     grid = {}
     for c in out:
@@ -511,7 +562,11 @@ KIND = {"abandoned_church": "church", "abandoned_palace": "palace", "palace": "p
         "abandoned_rail": "rail", "rail_heritage": "rail", "abandoned_military": "military", "bunkers": "military",
         "forts": "fort", "abandoned_industry": "industry", "industrial_heritage": "industry", "cooling_tower": "industry",
         "gasometer": "industry", "water_tower": "water_tower", "abandoned_amenity": "amenity", "bridge": "bridge",
-        "tunnel": "tunnel", "quarry": "quarry", "mines": "mine", "abandoned_airfield": "airfield", "vehicles": "vehicle"}
+        "tunnel": "tunnel", "quarry": "pit", "mines": "pit", "abandoned_airfield": "airfield", "vehicles": "vehicle"}
+
+
+SAME_POINT_M = 25  # to ten sam punkt – rodzaj z nazwy bywa mylący („Ruiny spichlerza dworskiego”)
+SAME_NAME_M = 700  # ten sam rodzaj i ta sama nazwa – łączymy nawet przy większym przesunięciu
 
 
 def _norm(s):
@@ -560,14 +615,19 @@ def spots(store, master, cats, poland):
                         continue
                     d = haversine(c["lat"], c["lon"], s["lat"], s["lon"]) * 1000
                     lim = 200 + min(600, math.sqrt(max(0, s.get("area", 0)) / 3.14))
-                    if d > lim:
+                    if d > max(lim, SAME_NAME_M):
                         continue
-                    sim = len(words & _norm(s.get("tags", {}).get("name")))
+                    sw = _norm(s.get("tags", {}).get("name"))
+                    sim = len(words & sw)
                     kc, ks = KIND.get(c["cat"]), _kind_of_spot(s)
-                    if kc and ks:
+                    # „Pałac w Dziesławiu” i „Pałac w Dziesławiu” 265 m dalej (współrzędne z Wikidaty bywają przesunięte)
+                    same_name = bool(sw) and sw <= words and ((kc and kc == ks) or sim >= 2)
+                    if d > lim and not same_name:
+                        continue
+                    if kc and ks and d > SAME_POINT_M:
                         if kc != ks:
                             continue  # np. kościół obok pałacu – to inny obiekt
-                    elif not (sim >= 2 or d <= 60):
+                    elif not (sim >= 2 or d <= 60 or same_name):
                         continue  # ogólne „ruiny”/„budynek” – tylko gdy nazwa się zgadza albo to ten sam punkt
                     sc = sim * 300 + (100 if s["cat"] == c["cat"] else 0) - d
                     if best_sc is None or sc > best_sc:
@@ -589,8 +649,8 @@ def spots(store, master, cats, poland):
                 else:
                     attach[sid] = (c["t"], list(c["photos"]))
             continue
-        if not c.get("pid"):
-            continue
+        if not c.get("pid") or c["old"]:
+            continue  # odbudowane / dziś czynne – zdjęcia tak, osobny spot nie
         tags = {"name": c["name"], "wikimedia_commons": "Category:" + c["t"]}
         if c["q"]:
             tags["wikidata"] = c["q"]

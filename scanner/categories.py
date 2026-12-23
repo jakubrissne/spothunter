@@ -32,6 +32,14 @@ C = lambda **kw: kw  # noqa: E731
 
 # Obiekt, który dziś działa (sklep, biuro, teatr w dawnym kinie…), nie jest „opuszczony” –
 # trafia wtedy do innej pasującej kategorii albo odpada.
+# ruina / opuszczony budynek, który z nazwy jest kościołem albo pałacem („Ruiny kościoła…”, „Pałac w X”)
+DERELICT = ["historic=ruins", "building=ruins", "abandoned=yes,building", "disused=yes,building",
+            "building:condition=ruinous", "ruins=yes,building", "abandoned:building", "disused:building"]
+NAME_CHURCH = (r"^(ruin[ya]\s+|pozosta\w*\s+)?(dawn\w*\s+|by\w*\s+)?"
+               r"(ko[sś]ci[oó][lł]|cerk(iew|wi)(?!sk)|kaplic(?!zk)|zb[oó]r|synagog|klasztor|ko[sś]cio[lł]a|bo[zż]nic)")
+NAME_PALACE = (r"^(ruin[ya]\s+|pozosta\w*\s+)?(dawn\w*\s+|by\w*\s+)?"
+               r"(pa[lł]ac|dw[oó]r\b|dworek|dworku|dworu|dworsk|zesp[oó][lł]\s+(pa[lł]ac|dwor))")
+
 ACTIVE_USE = [
     "shop", "office", "craft", "healthcare",
     "amenity~^(arts_centre|theatre|cinema|school|kindergarten|childcare|university|college|hospital|clinic|doctors|dentist|"
@@ -80,7 +88,8 @@ CATEGORIES = [
              "building~^(church|chapel|cathedral|synagogue|monastery)$,ruins=yes",
              "historic=ruins,ruins~church|chapel|monastery|synagogue|abbey|religious",
              "historic=ruins,building~^(church|chapel|cathedral|synagogue|monastery)$",
-             "historic~^(church|chapel|monastery)$,ruins=yes"],
+             "historic~^(church|chapel|monastery)$,ruins=yes"]
+      + [f"{b},name~{NAME_CHURCH}" for b in DERELICT],
       exclude=ACTIVE_USE, score=8, legal="private", risk=2, vibes=["urbex", "sakralne", "mrok", "klimat", "cegła"]),
     C(id="abandoned_palace", group="urbex", label="Opuszczone pałace i dwory", added="2026-12-22",
       match=["historic~^(manor|palace)$,abandoned=yes", "historic~^(manor|palace)$,disused=yes",
@@ -91,7 +100,8 @@ CATEGORIES = [
              "abandoned:building~^(palace|manor)$", "disused:building~^(palace|manor)$",
              "building~^(palace|manor)$,abandoned=yes", "building~^(palace|manor)$,disused=yes",
              "building~^(palace|manor)$,building:condition=ruinous", "building~^(palace|manor)$,ruins=yes",
-             "historic=ruins,ruins~manor|palace", "historic=ruins,building~^(palace|manor)$"],
+             "historic=ruins,ruins~manor|palace", "historic=ruins,building~^(palace|manor)$"]
+      + [f"{b},name~{NAME_PALACE}" for b in DERELICT],
       exclude=ACTIVE_USE, score=8, legal="private", risk=2, vibes=["urbex", "pałac", "klasyka", "mrok", "klimat"]),
     C(id="abandoned_military", group="urbex", label="Opuszczone jednostki wojskowe i koszary", added="2026-12-22",
       match=["abandoned:military~^(barracks|base|airfield|depot|office|training_area|range|naval_base|checkpoint)$",
