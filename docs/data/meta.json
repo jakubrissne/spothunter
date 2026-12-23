@@ -20,7 +20,7 @@
    "id": "abandoned_industry",
    "label": "Opuszczone fabryki i zakłady",
    "legal": "private",
-   "n": 558,
+   "n": 556,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -66,7 +66,7 @@
    "id": "abandoned_church",
    "label": "Opuszczone kościoły, cerkwie i kaplice",
    "legal": "private",
-   "n": 216,
+   "n": 354,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -82,7 +82,7 @@
    "id": "abandoned_palace",
    "label": "Opuszczone pałace i dwory",
    "legal": "private",
-   "n": 340,
+   "n": 532,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -114,7 +114,7 @@
    "id": "abandoned_building",
    "label": "Opuszczone budynki",
    "legal": "private",
-   "n": 3217,
+   "n": 3088,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -129,7 +129,7 @@
    "id": "ruins",
    "label": "Ruiny",
    "legal": "private",
-   "n": 5390,
+   "n": 5177,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -261,7 +261,7 @@
    "id": "quarry",
    "label": "Kamieniołomy, wyrobiska i hałdy",
    "legal": "private",
-   "n": 1218,
+   "n": 1216,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -350,7 +350,7 @@
    "id": "skyscraper",
    "label": "Wieżowce i wysokie budynki",
    "legal": "private",
-   "n": 378,
+   "n": 379,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -381,7 +381,7 @@
    "id": "observation_tower",
    "label": "Wieże i tarasy widokowe",
    "legal": "public",
-   "n": 1153,
+   "n": 1152,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -422,7 +422,7 @@
    "id": "mural",
    "label": "Murale, graffiti i street art",
    "legal": "public",
-   "n": 3975,
+   "n": 3977,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -467,7 +467,7 @@
    "id": "bridge",
    "label": "Mosty i wiadukty",
    "legal": "public",
-   "n": 2254,
+   "n": 2253,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -482,7 +482,7 @@
    "id": "garages",
    "label": "Garaże, blaszaki i zaplecza",
    "legal": "private",
-   "n": 5263,
+   "n": 5262,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -614,7 +614,7 @@
    "id": "rocks",
    "label": "Skały, klify i wąwozy",
    "legal": "public",
-   "n": 1606,
+   "n": 1608,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -655,7 +655,7 @@
    "id": "photo_studio",
    "label": "Studia fotograficzne",
    "legal": "business",
-   "n": 746,
+   "n": 747,
    "paid": true,
    "risk": 0,
    "vibes": [
@@ -684,7 +684,7 @@
    "id": "events_venue",
    "label": "Sale eventowe, kina, teatry i centra kultury",
    "legal": "business",
-   "n": 3399,
+   "n": 3400,
    "paid": true,
    "risk": 0,
    "vibes": [
@@ -767,7 +767,7 @@
    ]
   }
  ],
- "gen": "2026-12-23T01:01+00:00",
+ "gen": "2026-12-23T11:48+00:00",
  "groups": [
   {
    "color": "#ff4d2e",
@@ -850,10 +850,17 @@
    "photos": 0,
    "t": "2026-12-23T01:00+00:00",
    "total": 64200
+  },
+  {
+   "gone": 24,
+   "new": 12,
+   "photos": 0,
+   "t": "2026-12-23T11:48+00:00",
+   "total": 64188
   }
  ],
  "initial": "2026-12-22",
- "last_scan": "2026-12-23T01:00+00:00",
+ "last_scan": "2026-12-23T11:48+00:00",
  "legal": {
   "business": {
    "d": "Działający obiekt – skontaktuj się z właścicielem, zapytaj o wynajem i cenę za godzinę/dzień.",
@@ -883,15 +890,15 @@
   "restricted",
   "business"
  ],
- "new30": 0,
- "new7": 0,
+ "new30": 12,
+ "new7": 12,
  "risk": {
   "0": "Niskie ryzyko",
   "1": "Uważaj",
   "2": "Podwyższone ryzyko",
   "3": "Niebezpieczne"
  },
- "total": 64200,
+ "total": 64188,
  "voiv": [
   "dolnośląskie",
   "kujawsko-pomorskie",
