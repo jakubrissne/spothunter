@@ -129,7 +129,7 @@
    "id": "ruins",
    "label": "Ruiny",
    "legal": "private",
-   "n": 5177,
+   "n": 5178,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -350,7 +350,7 @@
    "id": "skyscraper",
    "label": "Wieżowce i wysokie budynki",
    "legal": "private",
-   "n": 379,
+   "n": 377,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -527,7 +527,7 @@
    "id": "rail_heritage",
    "label": "Zabytkowe dworce, lokomotywownie i skanseny",
    "legal": "heritage",
-   "n": 192,
+   "n": 191,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -767,7 +767,7 @@
    ]
   }
  ],
- "gen": "2026-12-23T11:48+00:00",
+ "gen": "2026-12-24T12:00+00:00",
  "groups": [
   {
    "color": "#ff4d2e",
@@ -857,10 +857,17 @@
    "photos": 0,
    "t": "2026-12-23T11:48+00:00",
    "total": 64188
+  },
+  {
+   "gone": 4,
+   "new": 2,
+   "photos": 0,
+   "t": "2026-12-24T12:00+00:00",
+   "total": 64186
   }
  ],
  "initial": "2026-12-22",
- "last_scan": "2026-12-23T11:48+00:00",
+ "last_scan": "2026-12-24T12:00+00:00",
  "legal": {
   "business": {
    "d": "Działający obiekt – skontaktuj się z właścicielem, zapytaj o wynajem i cenę za godzinę/dzień.",
@@ -890,15 +897,15 @@
   "restricted",
   "business"
  ],
- "new30": 12,
- "new7": 12,
+ "new30": 14,
+ "new7": 14,
  "risk": {
   "0": "Niskie ryzyko",
   "1": "Uważaj",
   "2": "Podwyższone ryzyko",
   "3": "Niebezpieczne"
  },
- "total": 64188,
+ "total": 64186,
  "voiv": [
   "dolnośląskie",
   "kujawsko-pomorskie",
