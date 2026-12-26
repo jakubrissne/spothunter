@@ -51,7 +51,7 @@
    "id": "abandoned_rail",
    "label": "Opuszczone dworce i obiekty kolejowe",
    "legal": "private",
-   "n": 3143,
+   "n": 3145,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -114,7 +114,7 @@
    "id": "abandoned_building",
    "label": "Opuszczone budynki",
    "legal": "private",
-   "n": 3089,
+   "n": 3090,
    "paid": false,
    "risk": 2,
    "vibes": [
@@ -217,7 +217,7 @@
    "id": "water_tower",
    "label": "Wieże ciśnień",
    "legal": "private",
-   "n": 901,
+   "n": 905,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -422,7 +422,7 @@
    "id": "mural",
    "label": "Murale, graffiti i street art",
    "legal": "public",
-   "n": 3980,
+   "n": 3981,
    "paid": false,
    "risk": 0,
    "vibes": [
@@ -467,7 +467,7 @@
    "id": "bridge",
    "label": "Mosty i wiadukty",
    "legal": "public",
-   "n": 2253,
+   "n": 2256,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -628,7 +628,7 @@
    "id": "waterfall",
    "label": "Wodospady",
    "legal": "public",
-   "n": 386,
+   "n": 387,
    "paid": false,
    "risk": 1,
    "vibes": [
@@ -655,7 +655,7 @@
    "id": "photo_studio",
    "label": "Studia fotograficzne",
    "legal": "business",
-   "n": 747,
+   "n": 746,
    "paid": true,
    "risk": 0,
    "vibes": [
@@ -684,7 +684,7 @@
    "id": "events_venue",
    "label": "Sale eventowe, kina, teatry i centra kultury",
    "legal": "business",
-   "n": 3398,
+   "n": 3400,
    "paid": true,
    "risk": 0,
    "vibes": [
@@ -727,7 +727,7 @@
    "id": "leisure_paid",
    "label": "Kręgielnie, salony gier, bilard",
    "legal": "business",
-   "n": 519,
+   "n": 520,
    "paid": true,
    "risk": 0,
    "vibes": [
@@ -767,7 +767,7 @@
    ]
   }
  ],
- "gen": "2026-12-25T11:24+00:00",
+ "gen": "2026-12-26T11:37+00:00",
  "groups": [
   {
    "color": "#ff4d2e",
@@ -871,10 +871,17 @@
    "photos": 0,
    "t": "2026-12-25T11:24+00:00",
    "total": 64198
+  },
+  {
+   "gone": 4,
+   "new": 18,
+   "photos": 0,
+   "t": "2026-12-26T11:37+00:00",
+   "total": 64212
   }
  ],
  "initial": "2026-12-22",
- "last_scan": "2026-12-25T11:24+00:00",
+ "last_scan": "2026-12-26T11:37+00:00",
  "legal": {
   "business": {
    "d": "Działający obiekt – skontaktuj się z właścicielem, zapytaj o wynajem i cenę za godzinę/dzień.",
@@ -904,15 +911,15 @@
   "restricted",
   "business"
  ],
- "new30": 31,
- "new7": 31,
+ "new30": 49,
+ "new7": 49,
  "risk": {
   "0": "Niskie ryzyko",
   "1": "Uważaj",
   "2": "Podwyższone ryzyko",
   "3": "Niebezpieczne"
  },
- "total": 64198,
+ "total": 64212,
  "voiv": [
   "dolnośląskie",
   "kujawsko-pomorskie",
